@@ -1,0 +1,130 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// 목적지 (세브란스병원, 신촌 OO카페 …)
+model Destination {
+  id            String            @id
+  name          String
+  address       String
+  distanceKm    Float
+  lat           Float
+  lng           Float
+  mockX         Float             @default(50)
+  mockY         Float             @default(45)
+  entranceLabel String
+  recentNote    String?
+  recentOrder   Int?
+  spots         DestinationSpot[]
+}
+
+/// 주차 공간
+model Spot {
+  id            String            @id
+  name          String
+  ground        String // 지상 | 지하
+  floorLabel    String
+  shortHourly   Int
+  regularHourly Int
+  unitMin       Int               @default(30)
+  dayMax        Int
+  regularDayMax Int
+  carFit        String // ok | tight | no
+  fitNote       String
+  rampWidth     String
+  spaceSize     String
+  heightLimit   String
+  oneWay        String
+  charger       String?
+  nightOut      String
+  rule          String
+  access        String // auto | guard
+  photoDate     String
+  maxUntil      String            @default("22:00")
+  allowedUntil  String            @default("17:30")
+  /// { "2027-02-26": "18:00" }
+  untilOverride Json?
+  /// 정기 회차 중 비어 있지 않은 날짜
+  blockedDates  String[]
+  /// 데모용: 정기 검색 시 항상 마지막 회차를 '만석'으로 처리 (Case B 재현)
+  blockLastSession Boolean        @default(false)
+  /// 리허설 장면 [{ title, guide, next }]
+  scenes        Json
+  destinations  DestinationSpot[]
+  sessions      BookingSession[]
+}
+
+model DestinationSpot {
+  destinationId String
+  spotId        String
+  walkMin       Int
+  driveMin      Int
+  mockX         Float
+  mockY         Float
+  lat           Float
+  lng           Float
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  spot          Spot        @relation(fields: [spotId], references: [id], onDelete: Cascade)
+
+  @@id([destinationId, spotId])
+}
+
+model Booking {
+  id            String           @id @default(cuid())
+  participantId String
+  kind          String // SHORT | RECURRING | DEMO_ACTIVE
+  title         String?
+  destinationId String?
+  vehiclePlate  String
+  payment       String?
+  endMode       String? // open | fixed
+  backups       Json?
+  createdAt     DateTime         @default(now())
+  sessions      BookingSession[]
+
+  @@index([participantId])
+}
+
+model BookingSession {
+  id              String   @id @default(cuid())
+  bookingId       String
+  spotId          String
+  seq             Int
+  date            String // YYYY-MM-DD
+  entry           String // 입차 HH:MM
+  end             String? // 미리 정한 끝 시간
+  allowedUntil    String // 최대 둘 수 있는 시각
+  walkMin         Int
+  hourly          Int
+  dayMax          Int
+  isSubstitute    Boolean  @default(false)
+  status          String   @default("RESERVED") // RESERVED | ACTIVE | ENDED
+  prepaid         Int      @default(0)
+  extraPaid       Int      @default(0)
+  endedAt         String?
+  actualFee       Int?
+  refund          Int?
+  booking         Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  spot            Spot     @relation(fields: [spotId], references: [id])
+
+  @@index([bookingId])
+}
+
+/// UT 행동 기록
+model Event {
+  id            String   @id @default(cuid())
+  participantId String
+  name          String
+  path          String
+  props         Json?
+  createdAt     DateTime @default(now())
+
+  @@index([participantId, createdAt])
+}
