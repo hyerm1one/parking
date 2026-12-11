@@ -80,6 +80,42 @@ export default function MapView({ pins, onPinClick, style, className, children }
   const clickRef = useRef(onPinClick);
   clickRef.current = onPinClick;
 
+  // 목업 지도 스와이프 이동(팬)
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: pan.x, oy: pan.y, moved: false };
+  };
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < 6) return;
+      d.moved = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+    setPan({ x: clamp(d.ox + dx, r.width * 0.8), y: clamp(d.oy + dy, r.height * 0.8) });
+  };
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    justDragged.current = d.moved;
+    drag.current = null;
+  };
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (justDragged.current) {
+      e.stopPropagation();
+      e.preventDefault();
+      justDragged.current = false;
+    }
+  };
+
   // 지도 생성
   useEffect(() => {
     if (mode !== 'kakao') return;
@@ -129,21 +165,33 @@ export default function MapView({ pins, onPinClick, style, className, children }
       {mode === 'kakao' ? (
         <div ref={boxRef} className="map-layer" />
       ) : (
-        <div className="map-layer" aria-label="지도">
-          <div className="road-h" style={{ top: '24%' }} />
-          <div className="road-h" style={{ top: '62%', height: 10 }} />
-          <div className="road-v" style={{ left: '30%' }} />
-          <div className="road-v" style={{ left: '72%', width: 10 }} />
-          {pins.map((p) => (
-            <button
-              key={p.id}
-              className={`mpin ${p.variant ?? 'default'}`}
-              style={{ left: `${p.x}%`, top: `${p.y}%` }}
-              onClick={() => onPinClick?.(p.id)}
-              aria-label={[p.label, p.price, p.walk].filter(Boolean).join(' ')}
-              dangerouslySetInnerHTML={{ __html: pinHTML(p) }}
-            />
-          ))}
+        <div
+          className="map-layer map-pan"
+          aria-label="지도 (드래그해서 이동)"
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          onClickCapture={onClickCapture}
+        >
+          <div className="map-layer" style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0)` }}>
+            {[-56, -18, 24, 62, 100, 138, 176].map((t, i) => (
+              <div key={`h${t}`} className="road-h" style={{ top: `${t}%`, height: i % 3 === 1 ? 10 : i % 3 === 2 ? 14 : 8 }} />
+            ))}
+            {[-70, -20, 30, 72, 118, 168].map((l, i) => (
+              <div key={`v${l}`} className="road-v" style={{ left: `${l}%`, width: i % 2 ? 10 : 14 }} />
+            ))}
+            {pins.map((p) => (
+              <button
+                key={p.id}
+                className={`mpin ${p.variant ?? 'default'}`}
+                style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                onClick={() => onPinClick?.(p.id)}
+                aria-label={[p.label, p.price, p.walk].filter(Boolean).join(' ')}
+                dangerouslySetInnerHTML={{ __html: pinHTML(p) }}
+              />
+            ))}
+          </div>
         </div>
       )}
       {children}

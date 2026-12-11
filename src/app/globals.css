@@ -210,9 +210,12 @@ p { margin: 0; }
 
 /* ---------- 지도 ---------- */
 .map { position: relative; background: var(--map); overflow: hidden; }
-.map .road-h { position: absolute; left: 0; right: 0; height: 14px; background: var(--road); }
-.map .road-v { position: absolute; top: 0; bottom: 0; width: 14px; background: var(--road); }
+.map .road-h { position: absolute; left: -200%; right: -200%; height: 14px; background: var(--road); }
+.map .road-v { position: absolute; top: -200%; bottom: -200%; width: 14px; background: var(--road); }
 .map-layer { position: absolute; inset: 0; }
+.map-pan { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.map-pan:active { cursor: grabbing; }
+.map-pan img { -webkit-user-drag: none; pointer-events: none; }
 .mpin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; z-index: 2; }
 .mpin .bubble { background: #fff; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; margin-bottom: -1.5px; }
 .mpin .bubble b { font-size: 16px; font-weight: 600; line-height: 1.5; }
