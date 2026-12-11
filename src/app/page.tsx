@@ -27,9 +27,17 @@ export default function Home() {
     router.push('/search');
   };
 
+  // 지도 가격 핀 → A2 검색 결과 (데모 목적지: 카페 하루 신촌점)
+  const openPin = (id: string) => {
+    if (id === 'me') return;
+    track('start_short', { from: 'home_pin', pin: id });
+    setShort({ destId: 'cafe', spotId: null });
+    router.push('/short/results');
+  };
+
   return (
     <div className="screen" style={{ background: '#e2e2e2' }}>
-      <MapView pins={HOME_PINS} style={{ position: 'absolute', inset: 0 }} />
+      <MapView pins={HOME_PINS} onPinClick={openPin} style={{ position: 'absolute', inset: 0 }} />
       <div className="sheet" style={{ borderRadius: '0 0 16px 16px', boxShadow: '0 0 6px rgba(0,0,0,.13)', paddingBottom: 16 }}>
         <StatusBar />
         <div className="pad col gap12" style={{ paddingTop: 10 }}>
