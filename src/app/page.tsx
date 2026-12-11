@@ -1,115 +1,79 @@
 'use client';
 
-// H-a 홈 기본 / H-b 시트 올림 (최근 목적지)
-import Link from 'next/link';
+// H 홈 · 단기/정기 버튼
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import MapView, { type MapPin } from '@/components/MapView';
-import { StatusBar } from '@/components/ui';
+import { Icon, StatusBar } from '@/components/ui';
 import TabBar from '@/components/TabBar';
-import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
-import type { DestinationDTO } from '@/lib/types';
 
+const ll = (x: number, y: number) => ({ lat: +(37.5583 + (50 - y) * 0.00004).toFixed(6), lng: +(126.9368 + (x - 50) * 0.00005).toFixed(6) });
 const HOME_PINS: MapPin[] = [
-  { id: 'p2', label: '도보 2분', x: 60, y: 30, lat: 37.5577, lng: 126.9373 },
-  { id: 'p3', label: '도보 3분', x: 46, y: 58, lat: 37.5566, lng: 126.9366 },
-  { id: 'p4', label: '도보 4분 · 정기 가능', x: 26, y: 42, lat: 37.5572, lng: 126.9351 },
-  { id: 'p5', label: '도보 5분', x: 74, y: 70, lat: 37.5561, lng: 126.938 },
-  { id: 'p7', label: '도보 7분', x: 82, y: 22, lat: 37.558, lng: 126.939 },
-  { id: 'me', label: '현재 위치', x: 50, y: 66, lat: 37.5564, lng: 126.9368, variant: 'me' },
+  { id: 'p1', price: '1,800원', tag: '정기 가능', x: 25, y: 54, ...ll(25, 54) },
+  { id: 'p2', price: '1,500원', x: 63, y: 52, ...ll(63, 52) },
+  { id: 'p3', price: '1,600원', x: 40, y: 63, ...ll(40, 63) },
+  { id: 'p4', price: '1,400원', tag: '정기 가능', x: 25, y: 72, ...ll(25, 72) },
+  { id: 'p5', price: '1,200원', x: 72, y: 70, ...ll(72, 70) },
+  { id: 'me', x: 50, y: 65, ...ll(50, 65), variant: 'me' },
 ];
 
 export default function Home() {
   const router = useRouter();
-  const { setShort, setRecurring, track } = useFlow();
-  const [expanded, setExpanded] = useState(false);
-  const [recent, setRecent] = useState<DestinationDTO[]>([]);
+  const { setRecurring, setShort, track } = useFlow();
 
-  useEffect(() => {
-    api<DestinationDTO[]>('/api/destinations?recent=1').then(setRecent).catch(() => setRecent([]));
-  }, []);
-
-  const startRecurring = (destId?: string, title?: string) => {
-    track('start_recurring', { from: destId ? 'recent' : 'sheet' });
-    setRecurring({ destId: destId ?? 'severance', title: title ?? '세브란스 외래', spotId: null, substitutes: {}, skipDates: [], allowSubstitute: false });
+  const startRecurring = () => {
+    track('start_recurring', { from: 'home_toggle' });
+    setRecurring({ destId: 'severance', title: '세브란스 외래', spotId: null, substitutes: {}, skipDates: [], allowSubstitute: false, sessions: [] });
     router.push('/recurring');
+  };
+  const startShort = () => {
+    track('start_short', { from: 'home_search' });
+    setShort({ destId: null, spotId: null });
+    router.push('/search');
   };
 
   return (
-    <div className="screen">
+    <div className="screen" style={{ background: '#e2e2e2' }}>
       <MapView pins={HOME_PINS} style={{ position: 'absolute', inset: 0 }} />
-      <StatusBar overlay />
-      <div style={{ position: 'relative', zIndex: 6, padding: '12px 20px 0' }} className="home-top">
-        <div className="between">
-          <span className="badge soft" style={{ height: 26, padding: '0 14px', borderRadius: 8, background: '#fff' }}>로고</span>
-          <Link href="/ut" aria-label="프로필" style={{ width: 32, height: 32, borderRadius: '50%', background: '#fff', display: 'block' }} />
+      <div className="sheet" style={{ borderRadius: '0 0 16px 16px', boxShadow: '0 0 6px rgba(0,0,0,.13)', paddingBottom: 16 }}>
+        <StatusBar />
+        <div className="pad col gap12" style={{ paddingTop: 10 }}>
+          <div style={{ position: 'relative', height: 48, display: 'flex', alignItems: 'center' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/wf/logo.svg" width={84} height={22} alt="P. Share" />
+            <div className="seg bare" style={{ position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)', background: '#f2f2f7', borderRadius: 999, padding: 4, gap: 2 }}>
+              <button className="on" style={{ borderRadius: 999, padding: '10px 12px', height: 'auto', fontWeight: 600, boxShadow: '0 1px 3px rgba(0,0,0,.08)' }}>
+                단기 주차
+              </button>
+              <button style={{ borderRadius: 999, padding: '10px 12px', height: 'auto', fontWeight: 600 }} onClick={startRecurring}>
+                정기 주차
+              </button>
+            </div>
+          </div>
+          <div className="row" style={{ gap: 16 }}>
+            <button
+              onClick={startShort}
+              className="row grow"
+              style={{ background: '#e9e9e9', borderRadius: 8, height: 52, padding: '0 15px', gap: 6, textAlign: 'left' }}
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
+                <circle cx="8.5" cy="8.5" r="6" stroke="#6c6c6c" strokeWidth="1.8" />
+                <path d="M13 13l4.5 4.5" stroke="#6c6c6c" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+              <span style={{ fontSize: 17, color: '#6c6c6c' }}>어디로 가세요?</span>
+            </button>
+            <button onClick={startShort} aria-label="음성 입력" style={{ width: 52, height: 52, borderRadius: 26, background: 'var(--blue500)', display: 'grid', placeItems: 'center', flex: 'none' }}>
+              <Icon name="mic" size={26} />
+            </button>
+          </div>
         </div>
-        <button className="card" style={{ width: '100%', textAlign: 'left', padding: '18px 18px 10px', marginTop: 14, border: 0, boxShadow: '0 2px 10px rgba(0,0,0,.08)' }} onClick={() => router.push('/search')}>
-          <div className="h2" style={{ fontSize: 21 }}>어디로 가세요?</div>
-          <div className="row mt12" style={{ fontSize: 14 }}>
-            <span className="muted" style={{ width: 36 }}>출발</span>
-            <b>현재 위치</b>
-          </div>
-          <div className="divider" style={{ margin: '12px 0' }} />
-          <div className="row" style={{ fontSize: 14, paddingBottom: 6 }}>
-            <span className="muted" style={{ width: 36 }}>도착</span>
-            <span className="faint grow">목적지를 검색하세요</span>
-            <span style={{ fontSize: 18 }}>⌕</span>
-          </div>
-        </button>
       </div>
 
       <div style={{ flex: 1 }} />
-
-      <div className="sheet" style={{ paddingBottom: 4 }}>
-        <button className="grabber" style={{ display: 'block' }} aria-label={expanded ? '시트 내리기' : '시트 올리기'} onClick={() => setExpanded((e) => !e)} />
-        <div className="pad" style={{ paddingTop: 10 }}>
-          <button className="between" style={{ width: '100%', textAlign: 'left' }} onClick={() => startRecurring()}>
-            <div>
-              <div className="h3" style={{ fontSize: 17 }}>정기 이용권 만들기</div>
-              <div className="cap mt8" style={{ fontSize: 11 }}>같은 자리를 여러 번 예약하거나, 캘린더 일정을 불러와 자동으로 예약할 수 있어요.</div>
-            </div>
-            <span style={{ fontSize: 22 }}>›</span>
-          </button>
-          {!expanded ? (
-            <button className="link mt12" style={{ display: 'block', margin: '14px auto 6px' }} onClick={() => setExpanded(true)}>
-              최근 목적지 보기 ⌃
-            </button>
-          ) : (
-            <>
-              <div className="divider" />
-              <div className="between">
-                <b>최근 목적지</b>
-                <span className="cap">최근 목적지 전체 보기 ›</span>
-              </div>
-              {recent.map((d) => (
-                <div className="item" key={d.id}>
-                  <span className="icon-box">핀</span>
-                  <button
-                    className="grow"
-                    style={{ textAlign: 'left' }}
-                    onClick={() => {
-                      setShort({ destId: d.id, spotId: null });
-                      track('select_destination', { destId: d.id, from: 'recent' });
-                      router.push('/short/results');
-                    }}
-                  >
-                    <div style={{ fontWeight: 700 }}>{d.name}</div>
-                    <div className="cap" style={{ fontSize: 13 }}>{d.recentNote}</div>
-                  </button>
-                  {d.id === 'severance' ? (
-                    <button className="badge dark" style={{ height: 26, borderRadius: 999, padding: '0 10px', fontSize: 12 }} onClick={() => startRecurring('severance', '세브란스 외래')}>
-                      정기로 만들기
-                    </button>
-                  ) : (
-                    <span className="faint">›</span>
-                  )}
-                </div>
-              ))}
-            </>
-          )}
-        </div>
+      <div style={{ position: 'relative', zIndex: 6, display: 'flex', justifyContent: 'flex-end', padding: '0 16px 24px' }}>
+        <button aria-label="내 위치" style={{ width: 44, height: 44, borderRadius: 8, background: '#fff', border: '1px solid var(--bd)', display: 'grid', placeItems: 'center' }}>
+          <Icon name="my-location" size={28} />
+        </button>
       </div>
       <TabBar active="home" />
     </div>

@@ -1,16 +1,19 @@
 'use client';
 
-// T1-0a 캘린더 일정 선택
+// B1 캘린더에서 불러온 일정 고르기
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { Nav, StatusBar } from '@/components/ui';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import RecurringBar from '@/components/RecurringBar';
+import { CalIcon, Checkbox, Icon, Meta, Nav, StatusBar } from '@/components/ui';
 import { useFlow } from '@/lib/flow';
-import { CAL_SCHEDULES, DEMO_TODAY } from '@/lib/demo';
-import { md, ymdDots } from '@/lib/format';
+import { CALENDAR_APPS, CAL_SCHEDULES } from '@/lib/demo';
+import { ymdDots } from '@/lib/format';
 
-export default function CalendarPick() {
+function CalendarPickInner() {
   const router = useRouter();
+  const params = useSearchParams();
+  const app = CALENDAR_APPS.find((a) => a.id === params.get('app')) ?? CALENDAR_APPS[0];
   const { setRecurring, track } = useFlow();
   const [openId, setOpenId] = useState(CAL_SCHEDULES[0].id);
   const [checked, setChecked] = useState<Record<string, string[]>>(() =>
@@ -20,77 +23,85 @@ export default function CalendarPick() {
   const sel = checked[openId] ?? [];
   const sorted = [...sel].sort();
 
-  const toggle = (d: string) =>
-    setChecked((c) => ({ ...c, [openId]: sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d] }));
+  const toggle = (d: string) => setChecked((c) => ({ ...c, [openId]: sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d] }));
 
   return (
-    <div className="screen">
+    <div className="screen grouped">
       <StatusBar />
-      <Nav title="캘린더에서 불러오기" />
-      <div className="scroll pad" style={{ paddingBottom: 24 }}>
-        <div className="h2 mt8" style={{ fontSize: 20 }}>캘린더의 정기 일정들을 불러왔어요</div>
-        <div className="col gap12 mt16">
-          {CAL_SCHEDULES.map((c) => {
-            const open = c.id === openId;
-            return (
-              <div key={c.id} className={`card${open ? ' selected' : ''}`} style={{ padding: 14 }}>
-                <button className="between" style={{ width: '100%', textAlign: 'left' }} onClick={() => setOpenId(c.id)}>
-                  <div>
-                    <b style={{ fontSize: 16 }}>{c.title}</b>
-                    <div className="cap">{c.summary} · 일정 {c.dates.length}개</div>
-                  </div>
-                  <span className={`radio${open ? ' on' : ''}`} />
-                </button>
-                {open && (
-                  <div className="col mt12">
+      <Nav title="정기 주차 예약" />
+      <div className="scroll pad col gap16" style={{ paddingTop: 8, paddingBottom: 24 }}>
+        <div className="row" style={{ background: '#fff', borderRadius: 8, padding: '12px 16px', gap: 10 }}>
+          <span className="icon-box" style={{ background: app.id === 'iphone' ? '#000' : undefined, color: app.id === 'iphone' ? '#fff' : undefined }}>{app.icon}</span>
+          <span className="b14 grow">{app.name}에서 불러왔어요</span>
+          <Link href="/recurring" className="link sm">
+            변경 <Icon name="chevron-right" size={16} />
+          </Link>
+        </div>
+        {CAL_SCHEDULES.map((c) => {
+          const open = c.id === openId;
+          return (
+            <div key={c.id} className={`card${open ? ' selected' : ''}`} style={{ padding: 16 }}>
+              <button className="row" style={{ width: '100%', textAlign: 'left', gap: 12, alignItems: 'flex-start' }} onClick={() => setOpenId(c.id)}>
+                <span className={`radio${open ? ' on' : ''}`} style={{ marginTop: 2 }} />
+                <div className="col gap2 grow">
+                  <span className="t16">{c.title}</span>
+                  <Meta className="l14" items={[...c.summary.split(' • '), `일정 ${c.dates.length}개`]} />
+                </div>
+              </button>
+              {open && (
+                <>
+                  <div className="divider" style={{ margin: '14px 0 4px' }} />
+                  <div className="col">
                     {c.dates.map((d) => {
                       const on = sel.includes(d);
                       return (
-                        <button key={d} className="row" style={{ padding: '9px 0', borderTop: '1px solid var(--soft)', textAlign: 'left' }} onClick={() => toggle(d)}>
-                          <span className={`check${on ? ' on' : ''}`}>{on ? '✓' : ''}</span>
-                          <span className="grow" style={{ fontWeight: 500, color: on ? 'var(--ink)' : 'var(--g9)' }}>{ymdDots(d)}</span>
-                          {d === DEMO_TODAY ? <span className="badge orange">방금 고른 날짜</span> : <span className="cap">{c.start}</span>}
+                        <button key={d} className="row" style={{ padding: '8px 0', gap: 10, textAlign: 'left' }} onClick={() => toggle(d)}>
+                          <Checkbox on={on} />
+                          <span className="b16 grow" style={{ color: on ? 'var(--normal)' : 'var(--g9)' }}>
+                            {ymdDots(d)}
+                          </span>
+                          <span className="l14">{c.start}</span>
                         </button>
                       );
                     })}
-                    <div className="cap mt8 faint">체크를 빼면 그 회차만 빠져요 · 앞으로 6개월 안의 일정을 보여 드려요</div>
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <div className="row mt24" style={{ justifyContent: 'center', gap: 6 }}>
-          <span className="cap">찾는 일정이 없나요?</span>
-          <Link href="/recurring/manual" className="cap" style={{ fontWeight: 700, color: 'var(--ink)' }}>직접 정하기 ›</Link>
+                </>
+              )}
+            </div>
+          );
+        })}
+        <div className="row" style={{ justifyContent: 'center', gap: 6, paddingTop: 8 }}>
+          <span className="l14">원하는 일정이 없나요?</span>
+          <Link href="/recurring/manual" className="link sm">
+            일정 직접 선택 <Icon name="chevron-right" size={16} />
+          </Link>
         </div>
       </div>
-      <div className="bottom split">
-        <div className="grow">
-          <b>{sel.length}회 선택됨</b>
-          <div className="cap">{sorted.length ? `${md(sorted[0])} ~ ${md(sorted[sorted.length - 1])}` : '회차를 골라 주세요'}</div>
-        </div>
-        <button
-          className="btn btn-primary"
-          disabled={sel.length < 2}
-          onClick={() => {
-            track('schedule_selected', { method: 'calendar', schedule: sched.id, count: sel.length });
-            setRecurring({
-              method: 'calendar',
-              title: sched.title,
-              destId: sched.destId,
-              rule: sched.summary,
-              sessions: sorted.map((d) => ({ date: d, start: sched.start, appointment: true })),
-              spotId: null,
-              substitutes: {},
-              skipDates: [],
-            });
-            router.push('/recurring/results');
-          }}
-        >
-          자리 확인하기
-        </button>
-      </div>
+      <RecurringBar
+        dates={sorted}
+        onNext={() => {
+          track('schedule_selected', { method: 'calendar', schedule: sched.id, count: sel.length });
+          setRecurring({
+            method: 'calendar',
+            title: sched.title,
+            destId: sched.destId,
+            rule: sched.summary,
+            sessions: sorted.map((d) => ({ date: d, start: sched.start, appointment: true })),
+            spotId: null,
+            substitutes: {},
+            skipDates: [],
+          });
+          router.push('/recurring/destination');
+        }}
+      />
     </div>
+  );
+}
+
+export default function CalendarPick() {
+  return (
+    <Suspense>
+      <CalendarPickInner />
+    </Suspense>
   );
 }

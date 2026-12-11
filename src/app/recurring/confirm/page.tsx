@@ -1,14 +1,13 @@
 'use client';
 
-// T1-3-A 예약 확인 · 같은 자리  /  T1-3-B 예약 확인 · 대체 자리 포함
+// B4 예약 확인 · 같은 자리  /  B4′ 대체 자리 포함
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Loading, Nav, StatusBar, Toast } from '@/components/ui';
+import { Checkbox, Icon, Info, Loading, Meta, Nav, PriceBoxes, StatusBar, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
 import { PAYMENTS } from '@/lib/demo';
 import { entryTime, md } from '@/lib/format';
-import { won } from '@/lib/format';
 import { useRecurringSearch } from '@/lib/useRecurring';
 import type { BookingDTO, RecurringSpot } from '@/lib/types';
 
@@ -24,7 +23,7 @@ export default function ConfirmPage() {
   const [remember, setRemember] = useState(true);
   const [payKind, setPayKind] = useState<'easy' | 'card' | 'bank'>('easy');
 
-  if (!spots || !dest) return (<div className="screen"><StatusBar /><Loading /></div>);
+  if (!spots || !dest) return (<div className="screen grouped"><StatusBar /><Loading /></div>);
   const main = spots.find((s) => s.id === r.spotId);
   if (!main) return (<div className="screen"><StatusBar /><Nav /><div className="spinner">자리를 먼저 골라 주세요</div></div>);
 
@@ -45,7 +44,7 @@ export default function ConfirmPage() {
     groups.get(sid)!.rows.push(row);
   }
   const subGroups = [...groups.values()].filter((g) => g.spot.id !== main.id);
-  const subNote = subGroups.map((g) => `${g.rows.map((x) => md(x.date)).join('·')}만 대체 자리 ${g.spot.name}`).join(' · ');
+  const subNote = subGroups.map((g) => `${g.rows.map((x) => md(x.date)).join('·')}만 대체 주차 공간 ${g.spot.name}`).join(', ');
   const hasEnd = used.some((s) => s.end);
 
   const submit = async () => {
@@ -72,98 +71,120 @@ export default function ConfirmPage() {
     }
   };
 
+  const destShort = dest.name;
+
   const block = (g: { spot: RecurringSpot; rows: Row[] }, isMain: boolean) => (
-    <div key={g.spot.id} className="mt16">
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{ background: 'var(--ink)', color: '#fff', padding: '12px 14px' }}>
-          <b>{g.spot.name}</b>
-          <div style={{ fontSize: 12, opacity: 0.75 }}>{dest.name} 도보 {g.spot.walkMin}분</div>
+    <div key={g.spot.id} className="col gap8">
+      <div className="card col gap12" style={{ padding: 16 }}>
+        <div className="col gap2">
+          <span className="h3">{g.spot.name}</span>
+          <span className="l14">{destShort} 도보 {g.spot.walkMin}분</span>
         </div>
-        <div style={{ padding: '4px 14px 12px' }}>
-          <table className="table">
-            <thead>
-              <tr><th>회차</th><th>입차</th><th>둘 수 있는 시각</th></tr>
-            </thead>
-            <tbody>
-              {g.rows.map((x) => (
-                <tr key={x.date}>
-                  <td><b>{md(x.date)}</b></td>
-                  <td>{x.entry}</td>
-                  <td>{x.until}까지</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {isMain && (
-            <div className="cap mt8">
-              {hasEnd ? '정한 시간 안에서 쓰고, 더 필요하면 앱에서 연장해요' : '끝 시간은 정하지 않아요'}
-              {subNote ? ` · ${subNote}` : r.skipDates.length ? ` · ${r.skipDates.map(md).join('·')} 회차 제외` : ` · ${used.length}회 모두 같은 자리`}
+        <div className="col">
+          <div className="row" style={{ padding: '6px 0', borderBottom: '1px solid var(--line)' }}>
+            <span className="cap" style={{ width: 72 }}>날짜</span>
+            <span className="cap" style={{ width: 72 }}>시작</span>
+            <span className="cap grow">이용 가능</span>
+          </div>
+          {g.rows.map((x) => (
+            <div key={x.date} className="row" style={{ padding: '8px 0' }}>
+              <span className="t14" style={{ width: 72 }}>{md(x.date)}</span>
+              <span className="b14" style={{ width: 72 }}>{x.entry}</span>
+              <span className="b14 grow">{x.until}까지</span>
+              {!isMain && <span className="tag gray">{g.spot.name.split(' ')[0]}</span>}
             </div>
-          )}
+          ))}
         </div>
+        {isMain && (
+          <Info>
+            {hasEnd ? '정한 시간 안에서 쓰고, 더 필요하면 앱에서 연장해요' : '끝 시간은 정하지 않아요'}
+            {subNote ? (
+              <>
+                <br />
+                {subNote}
+              </>
+            ) : r.skipDates.length ? (
+              <>
+                <br />
+                {r.skipDates.map(md).join(', ')} 회차는 빼고 예약해요
+              </>
+            ) : null}
+          </Info>
+        )}
       </div>
-      <div className="box mt8">
-        <div className="price3">
-          <div><div className="l">정기 시간당</div><div className="v">{won(g.spot.regularHourly)}</div></div>
-          <div><div className="l">단위</div><div className="v">{g.spot.unitMin}분</div></div>
-          <div><div className="l">최대 가격(일)</div><div className="v">{won(g.spot.regularDayMax)}</div></div>
-        </div>
-        <div className="cap mt8">출차할 때 쓴 만큼 자동 결제돼요</div>
+      <div className="card" style={{ padding: 12 }}>
+        <PriceBoxes hourly={g.spot.regularHourly} dayMax={g.spot.regularDayMax} unitMin={g.spot.unitMin} soft />
       </div>
     </div>
   );
 
+  const PayRow = ({ kind, label, action }: { kind: 'easy' | 'card' | 'bank'; label: string; action?: string }) => (
+    <button className="row" style={{ width: '100%', gap: 10, padding: '4px 0', textAlign: 'left' }} onClick={() => setPayKind(kind)}>
+      <span className={`radio${payKind === kind ? ' on' : ''}`} />
+      <span className="b16 grow">{label}</span>
+      {action && (
+        <span className="link sm">
+          {action} <Icon name="chevron-right" size={16} />
+        </span>
+      )}
+    </button>
+  );
+
   return (
-    <div className="screen">
+    <div className="screen grouped">
       <StatusBar />
-      <Nav title="정기 이용권 만들기" />
-      <div className="scroll pad" style={{ paddingBottom: 24 }}>
+      <Nav title="정기 주차 예약" />
+      <div className="scroll pad col gap20" style={{ paddingTop: 8, paddingBottom: 24 }}>
         {groups.has(main.id) && block(groups.get(main.id)!, true)}
         {subGroups.map((g) => block(g, false))}
 
-        <div className="card mt24" style={{ padding: 14 }}>
-          <div className="between"><b>결제 수단</b><span className="cap">출차 때 자동 결제</span></div>
-          <button className="row mt12" style={{ width: '100%' }} onClick={() => setPayKind('easy')}>
-            <span className={`radio${payKind === 'easy' ? ' on' : ''}`} /><b style={{ fontSize: 14 }}>간편결제</b>
-          </button>
+        <div className="card col gap12" style={{ padding: 16 }}>
+          <div className="between">
+            <span className="t16">결제 수단</span>
+            <span className="cap">출차 시 자동 결제</span>
+          </div>
+          <PayRow kind="easy" label="간편결제" />
           {payKind === 'easy' && (
-            <div className="chips mt8" style={{ paddingLeft: 30 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, paddingLeft: 30 }}>
               {PAYMENTS.easy.map((p) => (
-                <button key={p} className={`chip${r.payment === p ? ' on' : ''}`} style={{ height: 30, fontSize: 12 }} onClick={() => setRecurring({ payment: p })}>{p}</button>
+                <button
+                  key={p}
+                  className="b14"
+                  style={{ height: 44, borderRadius: 8, border: r.payment === p ? '1.5px solid var(--blue300)' : '1px solid var(--bd)', background: r.payment === p ? 'var(--blue50)' : '#fff', fontWeight: r.payment === p ? 600 : 500 }}
+                  onClick={() => setRecurring({ payment: p })}
+                >
+                  {p}
+                </button>
               ))}
             </div>
           )}
-          <div className="divider" style={{ margin: '12px 0' }} />
-          <button className="between" style={{ width: '100%' }} onClick={() => setPayKind('card')}>
-            <span className="row"><span className={`radio${payKind === 'card' ? ' on' : ''}`} /><span style={{ fontSize: 14 }}>신용 · 체크카드</span></span>
-            <span className="cap">카드 등록 ›</span>
-          </button>
-          <div className="divider" style={{ margin: '12px 0' }} />
-          <button className="between" style={{ width: '100%' }} onClick={() => setPayKind('bank')}>
-            <span className="row"><span className={`radio${payKind === 'bank' ? ' on' : ''}`} /><span style={{ fontSize: 14 }}>계좌이체</span></span>
-            <span className="cap">계좌 연결 ›</span>
-          </button>
+          <div className="divider" />
+          <PayRow kind="card" label="신용·체크카드" action="카드 등록" />
+          <div className="divider" />
+          <PayRow kind="bank" label="계좌이체" action="계좌 연결" />
         </div>
-        <button className="row mt12" onClick={() => setRemember(!remember)}>
-          <span className={`check${remember ? ' on' : ''}`} style={{ width: 18, height: 18, fontSize: 11 }}>{remember ? '✓' : ''}</span>
-          <span className="cap">다음에도 이 결제 수단 사용</span>
+        <button className="row" style={{ gap: 8 }} onClick={() => setRemember(!remember)}>
+          <Checkbox on={remember} />
+          <span className="b14">다음에도 이 결제 수단 사용</span>
         </button>
 
         {unresolved.length > 0 && (
-          <div className="box mt16" style={{ background: 'var(--orange-bg)' }}>
-            <b className="orange" style={{ fontSize: 14 }}>{unresolved.map(md).join(', ')} 자리가 비어 있지 않아요</b>
-            <button className="cap" style={{ display: 'block', marginTop: 4, fontWeight: 700 }} onClick={() => router.push(`/recurring/substitute/${unresolved[0]}`)}>
-              대체 자리 고르기 ›
+          <div className="col gap6" style={{ background: 'var(--orange50)', borderRadius: 8, padding: 16 }}>
+            <span className="t14 orange">{unresolved.map(md).join(', ')}에는 이 공간을 쓸 수 없어요</span>
+            <button className="link sm" style={{ color: 'var(--orange)' }} onClick={() => router.push(`/recurring/substitute/${unresolved[0]}`)}>
+              대체 주차 공간 고르기 <Icon name="chevron-right-orange" size={16} />
             </button>
           </div>
         )}
       </div>
-      <div className="bottom split">
-        <div className="grow">
-          <b>지금 결제 0원</b>
-          <div className="cap">출차 때 쓴 만큼 자동 결제</div>
+      <div className="bottom split line">
+        <div className="col gap2 grow">
+          <Meta className="t16" items={['현재 결제 금액', '0원']} />
+          <span className="cap">출차 시 자동 결제</span>
         </div>
-        <button className="btn btn-primary" disabled={busy || unresolved.length > 0} onClick={submit}>{busy ? '예약 중…' : '예약하기'}</button>
+        <button className="btn btn-primary" style={{ flex: 'none', width: 150 }} disabled={busy || unresolved.length > 0} onClick={submit}>
+          {busy ? '예약 중…' : '예약하기'}
+        </button>
       </div>
       <Toast text={toast} onDone={() => setToast(null)} />
     </div>

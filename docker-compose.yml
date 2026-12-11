@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: parking
       POSTGRES_DB: parking
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,7 +25,7 @@ services:
       DIRECT_URL: postgresql://parking:parking@db:5432/parking?schema=public
       ADMIN_KEY: ${ADMIN_KEY:-}
     ports:
-      - "3000:3000"
+      - "3001:3000"
     depends_on:
       db:
         condition: service_healthy

@@ -3,7 +3,7 @@
 // E-2 / R-1 이용 중  +  E-3 연장 시트  +  R-2 미리 종료 확인 시트
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loading, Nav, StatusBar, Toast } from '@/components/ui';
+import { Info, Loading, Meta, Nav, StatusBar, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
 import { CARD } from '@/lib/demo';
@@ -34,7 +34,7 @@ export default function TicketDetail() {
     if (ended) router.replace(`/tickets/${sid}/ended`);
   }, [ended, router, sid]);
 
-  if (!found) return (<div className="screen"><StatusBar /><Nav title="내 이용권" />{list ? <div className="spinner">이용권을 찾을 수 없어요</div> : <Loading />}</div>);
+  if (!found) return (<div className="screen grouped"><StatusBar /><Nav title="예약 내역" />{list ? <div className="spinner">이용권을 찾을 수 없어요</div> : <Loading />}</div>);
   const { session: s, booking: b } = found;
   if (ended) return null;
 
@@ -71,61 +71,99 @@ export default function TicketDetail() {
     }
   };
 
+  const used = toMin(now) - toMin(s.entry);
+  const pct = Math.min(100, Math.max(0, (used / (toMin(end) - toMin(s.entry))) * 100));
+  const newEnd = fromMin(toMin(end) + ext);
+  const extFee = Math.ceil(ext / 30) * half;
+
   return (
-    <div className="screen">
+    <div className="screen grouped">
       <StatusBar />
-      <Nav title="내 이용권" onBack={() => router.push('/tickets')} />
-      <div className="scroll pad" style={{ paddingBottom: 24 }}>
-        <div className="between mt8">
-          <span className="badge dark">이용 중</span>
-          <span className="cap">오늘 {s.entry}부터</span>
-        </div>
-        <div className="h2 mt8">{s.spot.name}</div>
-        <div className="box mt16">
-          <div style={{ fontSize: 28, fontWeight: 700 }}>{remain > 0 ? `${durLabel(remain)} 남았어요` : '이용 시간이 끝났어요'}</div>
-          <div className="cap">{end}까지 · {s.end ? '미리 정한 시간' : '최대 이용 가능 시각'}</div>
-          <div style={{ height: 6, background: '#fff', borderRadius: 3, marginTop: 12, overflow: 'hidden' }}>
-            <div style={{ height: '100%', background: 'var(--ink)', width: `${Math.min(100, Math.max(0, ((toMin(now) - toMin(s.entry)) / (toMin(end) - toMin(s.entry))) * 100))}%` }} />
+      <Nav title="예약 내역" onBack={() => router.push('/tickets')} />
+      <div className="scroll pad col gap12" style={{ paddingTop: 8, paddingBottom: 24 }}>
+        <div className="card col gap16" style={{ padding: 20 }}>
+          <div className="col gap8">
+            <div className="row" style={{ gap: 8 }}>
+              <span className="tag blue">이용 중</span>
+              <span className="l14">오늘 {s.entry}부터</span>
+            </div>
+            <span className="h3">{s.spot.name}</span>
+          </div>
+          <div className="col gap4">
+            <p className="display">{remain > 0 ? `${durLabel(remain)} 남았어요` : '이용 시간이 끝났어요'}</p>
+            <Meta className="l14" items={[`${end}까지`, s.end ? '예약 종료 시간' : '최대 이용 가능 시각']} />
+          </div>
+          <div style={{ height: 8, background: 'var(--soft)', borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ height: '100%', background: 'var(--blue500)', borderRadius: 4, width: `${pct}%` }} />
+          </div>
+          <div className="divider" />
+          <div className="pair">
+            <span>현재 이용 요금</span>
+            <span>약 {won(feeNow)}</span>
           </div>
         </div>
-        <div className="col gap8 mt16" style={{ fontSize: 14 }}>
-          <div className="between"><span className="muted">지금까지 요금</span><b>약 {won(feeNow)}</b></div>
-          <div className="between"><span className="muted">방문 확인증</span><b>{b.vehiclePlate} · {end}까지</b></div>
-          <div className="between"><span className="muted">결제 완료 금액</span><b>{won(paid)}</b></div>
+        <div className="card between" style={{ padding: '16px 20px' }}>
+          <span className="b16" style={{ color: 'var(--g6)' }}>방문 확인증</span>
+          <Meta className="t16" items={[b.vehiclePlate, `${end}까지`]} />
         </div>
-        <div className="cap mt16" style={{ textAlign: 'center' }}>일찍 나가면 남은 시간만큼 환불돼요</div>
-        <div className="cap faint mt8" style={{ textAlign: 'center', fontSize: 11 }}>
+        {remain > 30 && (
+          <div className="card col gap4" style={{ padding: '16px 20px' }}>
+            <div className="pair">
+              <span>결제 완료 금액</span>
+              <span>{won(paid)}</span>
+            </div>
+            <Info>일찍 나가면 남은 시간만큼 환불돼요</Info>
+          </div>
+        )}
+        <p className="cap faint" style={{ textAlign: 'center', marginTop: 8 }}>
           데모 현재 시각 {now} ·{' '}
-          <button className="link" style={{ fontSize: 11 }} onClick={() => set({ demoNow: now === '20:20' ? '21:10' : '20:20' })}>
+          <button className="link sm" style={{ fontSize: 12 }} onClick={() => set({ demoNow: now === '20:20' ? '21:10' : '20:20' })}>
             {now === '20:20' ? '21:10으로' : '20:20으로'} 바꾸기
           </button>
-        </div>
+        </p>
       </div>
-      <div className="bottom row" style={{ gap: 8 }}>
-        <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => { track('open_extend'); setSheet('extend'); }}>연장하기</button>
-        <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => { track('open_early_end'); setSheet('end'); }}>지금 나가기</button>
+      <div className="bottom split" style={{ background: 'var(--grouped)' }}>
+        <button className={`btn ${remain > 30 ? 'btn-secondary' : 'btn-primary'}`} onClick={() => { track('open_extend'); setSheet('extend'); }}>
+          연장하기
+        </button>
+        {remain > 30 && (
+          <button className="btn btn-primary" onClick={() => { track('open_early_end'); setSheet('end'); }}>
+            이용 종료하기
+          </button>
+        )}
       </div>
 
       {sheet === 'extend' && (
         <div className="overlay" onClick={() => setSheet(null)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="grabber" />
-            <div className="h2 mt12">얼마나 더 있을까요?</div>
-            <div className="chips mt16">
+          <div className="sheet col gap20" style={{ paddingTop: 12 }} onClick={(e) => e.stopPropagation()}>
+            <span className="grabber" />
+            <p className="h2">얼마나 연장할까요?</p>
+            <div className="chips">
               {[30, 60, 90].map((m) => (
                 <button key={m} className={`chip${ext === m ? ' on' : ''}`} disabled={!extOptions.includes(m)} style={{ opacity: extOptions.includes(m) ? 1 : 0.35 }} onClick={() => setExt(m)}>
                   +{durLabel(m)}
                 </button>
               ))}
             </div>
-            <div className="cap mt8">{s.allowedUntil}까지 연장할 수 있어요 · {s.allowedUntil}부터 다음 예약이 있어요</div>
-            <div className="box mt16 col gap8" style={{ fontSize: 14 }}>
-              <div className="between"><span className="muted">나가는 시간</span><b>{end} → {fromMin(toMin(end) + ext)}</b></div>
-              <div className="between"><span className="muted">추가 요금</span><b>+{won(Math.ceil(ext / 30) * half)}</b></div>
+            <div className="box col gap4" style={{ padding: 16 }}>
+              <span className="t14">{s.allowedUntil}까지 연장할 수 있어요</span>
+              <span className="l14">{s.allowedUntil}부터 다음 예약이 있어요</span>
             </div>
-            <div className="cap mt8">방문 차량 등록도 {fromMin(toMin(end) + ext)}까지 늘려 둘게요</div>
-            <button className="btn btn-primary mt16" disabled={busy || !extOptions.includes(ext)} onClick={doExtend}>
-              {won(Math.ceil(ext / 30) * half)} 내고 연장하기
+            <div className="card col gap12" style={{ padding: 16 }}>
+              <div className="pair">
+                <span>출차 시간</span>
+                <span>
+                  {end} → <span className="blue">{newEnd}</span>
+                </span>
+              </div>
+              <div className="pair">
+                <span>추가 요금</span>
+                <span>+{won(extFee)}</span>
+              </div>
+            </div>
+            <p className="cap" style={{ background: 'var(--soft)', borderRadius: 8, padding: '10px 12px' }}>방문 차량 등록도 {newEnd}까지 연장돼요</p>
+            <button className="btn btn-primary" disabled={busy || !extOptions.includes(ext)} onClick={doExtend}>
+              {won(extFee)} 결제하고 연장하기
             </button>
           </div>
         </div>
@@ -133,21 +171,44 @@ export default function TicketDetail() {
 
       {sheet === 'end' && (
         <div className="overlay" onClick={() => setSheet(null)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="grabber" />
-            <div className="h2 mt12">지금 나가시겠어요?</div>
-            <div className="cap mt8">{now}에 이용이 끝나요{remain > 0 ? ` · 미리 정한 ${end}보다 ${durLabel(remain)} 일찍 나가요` : ''}</div>
-            <div className="box mt16 col gap8" style={{ fontSize: 14 }}>
-              <div className="between"><span className="muted">이용 시간</span><b>{s.entry} - {now} · {durLabel(toMin(now) - toMin(s.entry))}</b></div>
-              <div className="between"><span className="muted">미리 결제</span><b>{won(paid)}</b></div>
-              <div className="between"><span className="muted">실제 요금</span><b>{won(actual)}</b></div>
-              <div className="divider" style={{ margin: '4px 0' }} />
-              <div className="between"><b>환불 예정</b><b className="orange">{won(refund)}</b></div>
+          <div className="sheet col gap20" style={{ paddingTop: 12 }} onClick={(e) => e.stopPropagation()}>
+            <span className="grabber" />
+            <p className="h2">주차 이용을 종료할까요?</p>
+            <div className="box col gap4" style={{ padding: 16 }}>
+              <span className="t14">{now}에 이용이 끝나요</span>
+              {remain > 0 && <span className="l14">미리 정한 {end}보다 {durLabel(remain)} 일찍 나가요</span>}
             </div>
-            <div className="cap mt8">결제한 카드 {CARD}로 3~5영업일 안에 환불돼요</div>
-            <div className="cap mt8">종료하면 방문 등록도 끝나요 · 10분 안에 출차해 주세요</div>
-            <button className="btn btn-primary mt16" disabled={busy} onClick={doEnd}>{won(refund)} 환불받고 나가기</button>
-            <button className="btn btn-secondary mt8" onClick={() => setSheet(null)}>계속 이용하기</button>
+            <div className="card col gap12" style={{ padding: 16 }}>
+              <div className="pair">
+                <span>이용 시간</span>
+                <Meta items={[`${s.entry} → ${now}`, durLabel(used)]} />
+              </div>
+              <div className="pair">
+                <span>기존 결제 금액</span>
+                <span>{won(paid)}</span>
+              </div>
+              <div className="pair">
+                <span>실제 이용 요금</span>
+                <span>{won(actual)}</span>
+              </div>
+              <div className="divider" />
+              <div className="pair">
+                <span style={{ color: 'var(--ink)', fontWeight: 600 }}>예상 환불 금액</span>
+                <span className="blue" style={{ fontSize: 18 }}>{won(refund)}</span>
+              </div>
+            </div>
+            <div className="col gap8">
+              <p className="l14">결제한 카드 {CARD}로 3~5영업일 안에 환불돼요</p>
+              <Info>이용 종료 후 10분 이내에 출차해 주세요</Info>
+            </div>
+            <div className="col gap12" style={{ alignItems: 'center' }}>
+              <button className="btn btn-primary" disabled={busy} onClick={doEnd}>
+                이용 종료하고 환불받기
+              </button>
+              <button className="link" style={{ color: 'var(--g6)' }} onClick={() => setSheet(null)}>
+                계속 이용하기
+              </button>
+            </div>
           </div>
         </div>
       )}

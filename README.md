@@ -12,10 +12,10 @@ Figma `mid-fidelity 와이어프레임`의 모든 흐름을 실제로 눌러 볼
 docker compose up -d --build
 ```
 
-- 앱: http://localhost:3000
-- UT 진행 화면: http://localhost:3000/ut (참가자 ID 입력 → 시나리오 시작)
-- UT 기록: http://localhost:3000/admin (태스크별 완료·소요 시간, CSV 내려받기)
-- DB: `localhost:5432` (parking / parking)
+- 앱: http://localhost:3001
+- UT 진행 화면: http://localhost:3001/ut (참가자 ID 입력 → 시나리오 시작)
+- UT 기록: http://localhost:3001/admin (태스크별 완료·소요 시간, CSV 내려받기)
+- DB: `localhost:5433` (parking / parking)
 
 컨테이너가 뜰 때 마이그레이션과 시드 데이터가 자동으로 들어가요.
 
@@ -51,7 +51,7 @@ NEXT_PUBLIC_KAKAO_MAP_KEY=발급받은_JavaScript_키
 
 1. https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가
 2. 앱 키 → **JavaScript 키** 복사
-3. 플랫폼 → Web → 사이트 도메인에 `http://localhost:3000`, `https://<프로젝트>.vercel.app` 등록
+3. 플랫폼 → Web → 사이트 도메인에 `http://localhost:3001`, `https://<프로젝트>.vercel.app` 등록
 4. 위 환경 변수에 넣고 다시 배포
 
 > Vercel 미리보기 주소(배포마다 바뀌는 주소)는 카카오에 등록돼 있지 않아 지도가 안 뜰 수 있어요. 이때는 자동으로 목업 지도가 나와요. UT는 고정 주소(`<프로젝트>.vercel.app`)로 진행하세요.

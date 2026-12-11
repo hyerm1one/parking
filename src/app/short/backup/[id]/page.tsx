@@ -1,12 +1,14 @@
 'use client';
 
-// S10-1 백업 자리 고르기
+// A5-1 예비 주차 공간 확보 (원래 S10-1)
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { FitBadge, Loading, Nav, Photo, StatusBar } from '@/components/ui';
+import { chargerTag } from '@/components/ResultsShell';
+import { Checkbox, FitTag, Icon, Info, Loading, Meta, Nav, Photo, StatusBar } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
 import { fromMin, toMin, won } from '@/lib/format';
+import { photosOf } from '@/lib/photos';
 import type { BookingDTO, NearSpot } from '@/lib/types';
 
 export default function BackupPage() {
@@ -26,22 +28,21 @@ export default function BackupPage() {
     });
   }, [id]);
 
-  if (!b || !near) return (<div className="screen"><StatusBar /><Loading /></div>);
+  if (!b || !near)
+    return (
+      <div className="screen grouped">
+        <StatusBar />
+        <Loading />
+      </div>
+    );
   const s = b.sessions[0];
-  const mine = near.find((n) => n.id === s.spot.id);
-  const baseArrive = toMin(s.entry);
-  // 원래 자리 대비 추가로 걸리는 시간(운전 + 도보 차이)
+  // 내 차가 들어가는 근처 자리 3곳 (도보 가까운 순)
   const cands = near
-    .filter((n) => n.id !== s.spot.id)
-    .map((n) => ({
-      ...n,
-      extra: Math.max(2, Math.abs(n.driveMin - (mine?.driveMin ?? 18)) + Math.abs(n.walkMin - (mine?.walkMin ?? 2))),
-    }))
-    .sort((a, c) => a.extra - c.extra)
+    .filter((n) => n.id !== s.spot.id && n.carFit !== 'no')
+    .sort((a, c) => a.walkMin - c.walkMin)
     .slice(0, 3);
 
-  const toggle = (sid: string) =>
-    setPicked((p) => (p.includes(sid) ? p.filter((x) => x !== sid) : p.length >= 2 ? p : [...p, sid]));
+  const toggle = (sid: string) => setPicked((p) => (p.includes(sid) ? p.filter((x) => x !== sid) : p.length >= 2 ? p : [...p, sid]));
 
   const save = async (ids: string[]) => {
     setSaving(true);
@@ -51,56 +52,73 @@ export default function BackupPage() {
   };
 
   return (
-    <div className="screen">
+    <div className="screen grouped">
       <StatusBar />
       <Nav />
-      <div className="scroll pad" style={{ paddingBottom: 24 }}>
-        <div className="h1" style={{ marginTop: 0 }}>자리가 막혀 있으면 바로 옮길 곳</div>
-        <div className="cap">도착이 빠른 순, 그 중 자동 방문 등록이 되는 곳이에요</div>
+      <div className="scroll pad col gap24" style={{ paddingTop: 8, paddingBottom: 24 }}>
+        <div className="col gap6">
+          <p className="h1">예비 주차 공간 확보</p>
+          <p className="l16">예약한 공간에 못 들어가면 바로 옮길 곳을 잡아둬요</p>
+        </div>
 
-        <div className="box row mt16">
-          <Photo label="입구" h={48} w={48} />
-          <div className="grow">
-            <div className="cap">예약한 자리</div>
-            <b style={{ fontSize: 14 }}>{s.spot.name} · {fromMin(baseArrive)} 도착</b>
+        <div className="card row" style={{ padding: 12, gap: 12 }}>
+          <Photo src={photosOf(s.spot.id).thumb} h={48} w={48} />
+          <div className="col gap2 grow">
+            <span className="cap">예약한 공간</span>
+            <Meta className="t14" items={[s.spot.name, `도보 ${s.walkMin}분`]} />
           </div>
         </div>
 
-        <div className="between mt16"><b>후보 {cands.length}곳 · 최대 2곳 선택</b></div>
-        <div className="col gap8 mt8">
+        <div className="col gap12">
+          <Meta className="t16" items={[`후보 ${cands.length}곳`, '최대 2곳 선택']} />
           {cands.map((c) => {
             const on = picked.includes(c.id);
             const diff = c.shortHourly - s.spot.shortHourly;
             return (
-              <button key={c.id} className={`card row${on ? ' selected' : ''}`} style={{ padding: 12, textAlign: 'left', alignItems: 'flex-start' }} onClick={() => toggle(c.id)}>
-                <span className={`check${on ? ' on' : ''}`}>{on ? '✓' : ''}</span>
-                <Photo label="입구" h={56} w={56} />
-                <div className="grow">
-                  <div className="row" style={{ alignItems: 'baseline', gap: 6 }}>
-                    <b style={{ fontSize: 18 }}>{fromMin(baseArrive + c.extra)}</b>
-                    <span className="cap">도착 · 원래보다 +{c.extra}분</span>
+              <button key={c.id} className={`card row${on ? ' selected' : ''}`} style={{ padding: 12, gap: 12, textAlign: 'left' }} onClick={() => toggle(c.id)}>
+                <Checkbox on={on} />
+                <Photo src={photosOf(c.id).thumb} h={64} w={64} />
+                <div className="col gap4 grow">
+                  <div className="row" style={{ gap: 6 }}>
+                    <span className="t16 grow">도보 {c.walkMin}분</span>
+                    <span className="cap" style={{ color: diff > 0 ? 'var(--orange)' : 'var(--g9)' }}>
+                      {diff > 0 ? `30분당 +${won(diff / 2)}` : '차액 없음'}
+                    </span>
                   </div>
-                  <div style={{ fontSize: 13 }}>{c.name} · 도보 {c.walkMin}분</div>
-                  <div className="row mt8" style={{ gap: 4, flexWrap: 'wrap' }}>
-                    {c.access === 'auto' && <span className="badge soft">자동 방문 등록</span>}
-                    <FitBadge fit={c.carFit} />
-                    <span className="badge soft">{diff > 0 ? `30분당 +${won(diff / 2)}` : '차액 없음'}</span>
+                  <div className="row" style={{ gap: 4 }}>
+                    <Icon name="location-on" size={16} />
+                    <span className="b14">{c.name}</span>
+                  </div>
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <FitTag fit={c.carFit} />
+                    {chargerTag(c.charger) && <span className="tag blue">{chargerTag(c.charger)}</span>}
                   </div>
                 </div>
               </button>
             );
           })}
         </div>
-        <div className="box mt16 col gap8" style={{ fontSize: 14 }}>
-          <div className="between"><span className="muted">잡아두는 시간</span><b>{fromMin(toMin(s.entry) - 30)} ~ {fromMin(toMin(s.entry) + 30)}</b></div>
-          <div className="between"><span className="muted">잡아두는 비용</span><b>무료 (베타)</b></div>
+
+        <div className="card col gap12" style={{ padding: 16 }}>
+          <div className="pair">
+            <span>확보 시간</span>
+            <span>
+              {s.entry} ~ {fromMin(toMin(s.entry) + 60)}
+            </span>
+          </div>
+          <div className="pair">
+            <span>확보 비용</span>
+            <span>0원</span>
+          </div>
+          <Info>이용하지 않으면 무료로 자동 해제돼요</Info>
         </div>
-        <div className="cap mt12" style={{ lineHeight: 1.5 }}>현장에서 ‘자리가 막혀 있어요’를 누르면 길안내와 방문 등록이 백업 자리로 옮겨 가요</div>
       </div>
-      <div className="bottom split">
-        <button className="btn btn-secondary" style={{ flex: 1, minWidth: 0 }} disabled={saving} onClick={() => save([])}>백업 없이</button>
-        <button className="btn btn-primary" style={{ flex: 1.4 }} disabled={saving || picked.length === 0} onClick={() => save(picked)}>
+      <div className="bottom col gap12" style={{ background: 'var(--grouped)', alignItems: 'center' }}>
+        <button className="btn btn-primary" disabled={saving || picked.length === 0} onClick={() => save(picked)}>
           {picked.length ? `${picked.length}곳 잡아두기` : '자리를 골라 주세요'}
+        </button>
+        <button className="link" style={{ color: 'var(--g6)' }} disabled={saving} onClick={() => save([])}>
+          건너뛰기
         </button>
       </div>
     </div>

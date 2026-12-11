@@ -9,10 +9,10 @@ import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
 
 const SCENARIOS = [
-  { key: 'task2', label: 'Task 2 · 단기 이용권 예약', desc: '홈 → 검색 → 신촌 OO카페 → 예약', path: '/' },
-  { key: 'task1', label: 'Task 1 · 정기 이용권 예약', desc: '홈 → 정기 이용권 만들기 → 세브란스 외래 4회', path: '/' },
+  { key: 'task2', label: 'Task 2 · 단기 이용권 예약', desc: '홈 → 검색 → 카페 하루 신촌점 → 예약', path: '/' },
+  { key: 'task1', label: 'Task 1 · 정기 이용권 예약', desc: '홈 → 정기 주차 → 캘린더 → 세브란스 외래 4회', path: '/' },
   { key: 'extend', label: '예약 이후 · 연장', desc: '끝나기 20분 전 알림(E-1)에서 시작', path: '/notify/ending' },
-  { key: 'refund', label: '예약 이후 · 미리 종료 & 환불', desc: '이용 중 화면(R-1)에서 시작', path: '/tickets' },
+  { key: 'refund', label: '예약 이후 · 미리 종료 & 환불', desc: '이용 중 화면(R-1)에서 시작', path: '/tickets?tab=active' },
 ];
 
 export default function UTPage() {

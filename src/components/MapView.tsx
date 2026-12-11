@@ -4,8 +4,22 @@
 // 핀 위치는 seed에서 같은 배치(mockX/Y ↔ lat/lng)로 만들어 두어 두 지도가 같은 구성을 보인다.
 import { useEffect, useRef, useState } from 'react';
 
-export type PinVariant = 'default' | 'selected' | 'dest' | 'strong' | 'ghost' | 'muted' | 'me';
-export type MapPin = { id: string; label: string; x: number; y: number; lat: number; lng: number; variant?: PinVariant };
+export type PinVariant = 'default' | 'selected' | 'dest' | 'me';
+/** price: '1,800원', walk: '도보 2분', tag: '정기 가능', label: 목적지 이름 */
+export type MapPin = { id: string; label?: string; price?: string; walk?: string; tag?: string; x: number; y: number; lat: number; lng: number; variant?: PinVariant };
+
+/** Figma WF/Map Pin · AM/PlacePin · AM/UserLocation 을 같은 마크업으로 그린다 (목업·카카오 공통) */
+function pinHTML(p: MapPin) {
+  const v = p.variant ?? 'default';
+  if (v === 'me') return '<img src="/wf/user-location.svg" width="86" height="86" alt="" />';
+  if (v === 'dest')
+    return `<img src="/wf/balloon.svg" width="52" height="61" alt="" style="margin:-2px -4px -5px" /><span class="label">${p.label ?? ''}</span>`;
+  const tail = `<img class="tail" src="/wf/${v === 'selected' ? 'pin-tail-sel' : 'pin-tail'}.svg" alt="" />`;
+  if (v === 'selected') return `<span class="bubble"><span>${p.walk ?? ''}</span><b>${p.price ?? p.label ?? ''}</b></span>${tail}`;
+  const walk = p.walk ? `<i class="dot"></i><span>${p.walk}</span>` : '';
+  const tag = p.tag ? `<em class="tag blue" style="font-style:normal;height:auto;padding:2px 6px">${p.tag}</em>` : '';
+  return `<span class="bubble"><b>${p.price ?? p.label ?? ''}</b>${walk}${tag}</span>${tail}`;
+}
 
 type Props = {
   pins: MapPin[];
@@ -88,7 +102,7 @@ export default function MapView({ pins, onPinClick, style, className, children }
   }, [mode]);
 
   // 핀 다시 그리기
-  const pinKey = pins.map((p) => `${p.id}:${p.label}:${p.variant}`).join('|');
+  const pinKey = pins.map((p) => `${p.id}:${p.label}:${p.price}:${p.walk}:${p.variant}`).join('|');
   useEffect(() => {
     const kakao = window.kakao;
     const map = mapRef.current;
@@ -97,13 +111,14 @@ export default function MapView({ pins, onPinClick, style, className, children }
     const bounds = new kakao.maps.LatLngBounds();
     overlaysRef.current = pins.map((p) => {
       const el = document.createElement('button');
-      el.className = `pin kakao-pin ${p.variant ?? 'default'}`;
-      el.textContent = p.variant === 'me' ? '' : p.label;
+      el.className = `mpin kakao-pin ${p.variant ?? 'default'}`;
+      el.innerHTML = pinHTML(p);
       el.onclick = () => clickRef.current?.(p.id);
       const pos = new kakao.maps.LatLng(p.lat, p.lng);
       bounds.extend(pos);
       const zIndex = p.variant === 'selected' ? 3 : p.variant === 'dest' ? 1 : 2;
-      return new kakao.maps.CustomOverlay({ position: pos, content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex, map });
+      const yAnchor = p.variant === 'me' ? 0.5 : p.variant === 'dest' ? 0.75 : 1;
+      return new kakao.maps.CustomOverlay({ position: pos, content: el, xAnchor: 0.5, yAnchor, zIndex, map });
     });
     if (pins.length > 1) map.setBounds(bounds, 40, 40, 40, 40);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,21 +130,19 @@ export default function MapView({ pins, onPinClick, style, className, children }
         <div ref={boxRef} className="map-layer" />
       ) : (
         <div className="map-layer" aria-label="지도">
-          <div className="road-h" style={{ top: '18%' }} />
-          <div className="road-h" style={{ top: '52%' }} />
-          <div className="road-h" style={{ top: '82%' }} />
+          <div className="road-h" style={{ top: '24%' }} />
+          <div className="road-h" style={{ top: '62%', height: 10 }} />
           <div className="road-v" style={{ left: '30%' }} />
-          <div className="road-v" style={{ left: '72%' }} />
+          <div className="road-v" style={{ left: '72%', width: 10 }} />
           {pins.map((p) => (
             <button
               key={p.id}
-              className={`pin ${p.variant ?? 'default'}`}
+              className={`mpin ${p.variant ?? 'default'}`}
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
               onClick={() => onPinClick?.(p.id)}
-              aria-label={p.label}
-            >
-              {p.variant === 'me' ? '' : p.label}
-            </button>
+              aria-label={[p.label, p.price, p.walk].filter(Boolean).join(' ')}
+              dangerouslySetInnerHTML={{ __html: pinHTML(p) }}
+            />
           ))}
         </div>
       )}

@@ -1,69 +1,125 @@
 'use client';
 
-// 내 이용권: 이용 중 + 예약한 이용권
+// B6 예약 내역: 예정 / 이용 중 / 지난 내역
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import TabBar from '@/components/TabBar';
-import { Loading, StatusBar } from '@/components/ui';
+import { Loading, Meta, StatusBar } from '@/components/ui';
+import { useDestNames } from '@/lib/useDestNames';
 import { DEMO_TODAY } from '@/lib/demo';
-import { md, mdw } from '@/lib/format';
+import { md } from '@/lib/format';
 import { useTickets } from '@/lib/useTickets';
+import type { BookingDTO } from '@/lib/types';
 
-export default function TicketsPage() {
+type Tab = 'upcoming' | 'active' | 'past';
+
+function TicketsInner() {
   const { list } = useTickets();
-  const active = list?.flatMap((b) => b.sessions.filter((s) => s.status === 'ACTIVE' || s.status === 'ENDED').map((s) => ({ b, s }))) ?? [];
+  const params = useSearchParams();
+  const highlight = params.get('new');
+  const destNames = useDestNames();
+  const active = list?.flatMap((b) => b.sessions.filter((s) => s.status === 'ACTIVE').map((s) => ({ b, s }))) ?? [];
+  const past = list?.flatMap((b) => b.sessions.filter((s) => s.status === 'ENDED').map((s) => ({ b, s }))) ?? [];
   const upcoming = list?.filter((b) => b.kind !== 'DEMO_ACTIVE') ?? [];
+  const [tab, setTab] = useState<Tab>((params.get('tab') as Tab) || 'upcoming');
+  const recurring = upcoming.filter((b) => b.kind === 'RECURRING');
+  const short = upcoming.filter((b) => b.kind === 'SHORT');
+
+  const card = (b: BookingDTO) => {
+    // 같은 자리 회차끼리 한 장 (대체 공간은 따로)
+    const bySpot = new Map<string, typeof b.sessions>();
+    for (const s of b.sessions) bySpot.set(s.spot.id, [...(bySpot.get(s.spot.id) ?? []), s]);
+    return [...bySpot.values()].map((rows) => {
+      const s = rows[0];
+      const dest = b.destinationId ? destNames[b.destinationId] ?? '' : '';
+      return (
+        <div key={b.id + s.spot.id} className={`card col gap10${highlight === b.id ? ' selected' : ''}`} style={{ padding: 16 }}>
+          <div className="col gap2">
+            <span className="h3">{s.spot.name}</span>
+            <Meta className="l14" items={[`${s.entry} 입차`, dest && `${dest} 도보 ${s.walkMin}분`]} />
+          </div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            {rows.map((x) => (
+              <span key={x.id} className="tag orange" style={{ fontWeight: 500 }}>
+                {x.date === DEMO_TODAY ? '오늘' : md(x.date)}
+              </span>
+            ))}
+          </div>
+        </div>
+      );
+    });
+  };
+
+  const counts = { upcoming: upcoming.length, active: active.length, past: past.length };
 
   return (
-    <div className="screen">
+    <div className="screen grouped">
       <StatusBar />
-      <div className="nav"><h1>내 이용권</h1></div>
-      <div className="scroll pad" style={{ paddingBottom: 24 }}>
+      <div className="pad" style={{ paddingTop: 12 }}>
+        <p className="h1">예약 내역</p>
+        <div className="tabs mt8">
+          {(
+            [
+              ['upcoming', '예정'],
+              ['active', '이용 중'],
+              ['past', '지난 내역'],
+            ] as [Tab, string][]
+          ).map(([k, l]) => (
+            <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+              <span>
+                {l}
+                {counts[k] ? ` ${counts[k]}` : ''}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="divider" />
+      <div className="scroll pad col gap16" style={{ paddingTop: 16, paddingBottom: 24 }}>
         {!list ? (
           <Loading />
+        ) : tab === 'upcoming' ? (
+          <>
+            {upcoming.length === 0 && <div className="spinner">아직 예약한 내역이 없어요</div>}
+            {recurring.length > 0 && (
+              <section className="col gap10">
+                <p className="t16">정기 주차</p>
+                {recurring.flatMap(card)}
+              </section>
+            )}
+            {short.length > 0 && (
+              <section className="col gap10">
+                <p className="t16">단기 주차</p>
+                {short.flatMap(card)}
+              </section>
+            )}
+          </>
         ) : (
           <>
-            {active.map(({ s }) => (
-              <Link key={s.id} href={`/tickets/${s.id}`} className="card" style={{ display: 'block', padding: 16, marginTop: 8 }}>
-                <div className="between">
-                  <span className={`badge ${s.status === 'ACTIVE' ? 'dark' : 'soft'}`}>{s.status === 'ACTIVE' ? '이용 중' : '이용 종료'}</span>
-                  <span className="cap">오늘 {s.entry}부터</span>
+            {(tab === 'active' ? active : past).length === 0 && <div className="spinner">{tab === 'active' ? '지금 이용 중인 주차가 없어요' : '지난 내역이 없어요'}</div>}
+            {(tab === 'active' ? active : past).map(({ s }) => (
+              <Link key={s.id} href={`/tickets/${s.id}`} className="card col gap8" style={{ padding: 16 }}>
+                <div className="row" style={{ gap: 8 }}>
+                  <span className={`tag ${s.status === 'ACTIVE' ? 'blue' : 'gray'}`}>{s.status === 'ACTIVE' ? '이용 중' : '이용 종료'}</span>
+                  <span className="l14">오늘 {s.entry}부터</span>
                 </div>
-                <div className="h3 mt8">{s.spot.name}</div>
-                <div className="cap">{s.status === 'ACTIVE' ? `${s.end}까지 · 미리 정한 시간` : `${s.endedAt}에 종료 · 환불 ${s.refund?.toLocaleString()}원`}</div>
+                <span className="h3">{s.spot.name}</span>
+                <span className="l14">{s.status === 'ACTIVE' ? `${s.end}까지` : `${s.endedAt}에 종료 • 환불 ${s.refund?.toLocaleString()}원`}</span>
               </Link>
             ))}
-
-            <div className="section-title">예약한 이용권</div>
-            {upcoming.length === 0 && <div className="cap">아직 예약한 이용권이 없어요</div>}
-            <div className="col gap12">
-              {upcoming.map((b) => (
-                <div key={b.id} className="card" style={{ padding: 16 }}>
-                  <div className="between">
-                    <span className="badge soft">{b.kind === 'RECURRING' ? `정기 ${b.sessions.length}회` : '단기'}</span>
-                    <span className="cap">{b.kind === 'RECURRING' ? b.title : ''}</span>
-                  </div>
-                  {b.kind === 'SHORT' ? (
-                    <>
-                      <div className="h3 mt8">{b.sessions[0].spot.name}</div>
-                      <div className="cap">{b.sessions[0].date === DEMO_TODAY ? '오늘' : mdw(b.sessions[0].date)} {b.sessions[0].entry} 입차 · {b.sessions[0].end ? `${b.sessions[0].end} 출차` : `최대 ${b.sessions[0].allowedUntil}`}</div>
-                    </>
-                  ) : (
-                    <div className="col gap4 mt8" style={{ fontSize: 14 }}>
-                      {b.sessions.map((s) => (
-                        <div key={s.id} className="between">
-                          <span><b>{s.seq}회차</b> {md(s.date)} · {s.entry}</span>
-                          <span className={s.isSubstitute ? 'orange cap' : 'cap'}>{s.spot.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
           </>
         )}
       </div>
       <TabBar active="tickets" />
     </div>
+  );
+}
+
+export default function TicketsPage() {
+  return (
+    <Suspense>
+      <TicketsInner />
+    </Suspense>
   );
 }

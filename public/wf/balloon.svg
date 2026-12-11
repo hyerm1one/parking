@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="52" height="63.35" viewBox="0 0 52 63.35" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="balloon" filter="url(#filter0_d_0_102)">
+<g clip-path="url(#clip0_0_102)">
+<path id="Vector" d="M26 2C38.15 2 48 11.85 48 24C48 36.5 34 43 28.2 56.6C27.8 57.6 24.2 57.6 23.8 56.6C18 43 4 36.5 4 24C4 11.85 13.85 2 26 2Z" fill="#FF5C21"/>
+<g id="Frame 2147227511">
+<rect x="17" y="14" width="18" height="18" rx="9" fill="white"/>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_102" x="0" y="0" width="52" height="64" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="2"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_102"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_102" result="shape"/>
+</filter>
+<clipPath id="clip0_0_102">
+<rect width="44" height="56" fill="white" transform="translate(4 2)"/>
+</clipPath>
+</defs>
+</svg>

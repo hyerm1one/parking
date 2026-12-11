@@ -4,28 +4,42 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 const scenes = (entrance, ramp, space) => [
-  { title: '입구', guide: entrance, next: '진입로 — ' + ramp.split('.')[0] },
-  { title: '진입로', guide: ramp, next: '주차면 — ' + space.split('.')[0] },
-  { title: '주차면', guide: space, next: null },
+  { title: '입구', guide: entrance, next: '다음: 진입로 — ' + ramp.split('.')[0] },
+  { title: '진입로', guide: ramp, next: '다음: 주차 공간 — ' + space.split('.')[0] },
+  { title: '주차 공간', guide: space, next: null },
 ];
 
 const spots = [
   {
-    id: 'officetel', name: 'OO오피스텔 지하 1층', ground: '지하', floorLabel: '지하 1층',
-    shortHourly: 1800, regularHourly: 1500, dayMax: 18000, regularDayMax: 15000,
+    id: 'officetel', name: '하임오피스텔 지하 1층', ground: '지하', floorLabel: '지하 1층',
+    shortHourly: 1800, regularHourly: 1500, dayMax: 15000, regularDayMax: 15000,
     carFit: 'ok', fitNote: '폭 여유 적음 · 진입로 폭 2.6m (차 폭 1.89m)',
+    rampWidth: '2.6m', spaceSize: '2.3 × 5.0m', heightLimit: '2.1m', oneWay: '들어올 때만 일방통행',
+    charger: '완속 1대', nightOut: '가능 (24시간)', rule: '방문 차량 등록 필요', access: 'auto',
+    photoDate: '2026.11.20', allowedUntil: '17:30', untilOverride: { '2027-02-26': '18:00' },
+    blockedDates: [], blockLastSession: false,
+    scenes: [
+      { title: '입구', guide: '편의점 옆 회색 셔터가 입구예요. 번호판 인식으로 바로 열려요.', next: '다음: 진입로 — 내리막 경사, 끝에서 오른쪽으로 꺾어요' },
+      { title: '진입로', guide: '내리막 경사가 있어요. 진입로 폭 2.6m, 높이 제한 2.1m예요.', next: '다음: 주차 공간 — 내려가서 오른쪽으로 꺾으면 보여요' },
+      { title: '주차 공간', guide: '지하 1층, 2.3 × 5.0m 크기예요. 예약한 자리에 바로 대면 돼요.', next: '들어올 때만 일방통행이라 나갈 땐 반대편 출구를 이용해요' },
+    ],
+  },
+  {
+    id: 'medivill', name: '메디빌 지하 1층', ground: '지하', floorLabel: '지하 1층',
+    shortHourly: 1800, regularHourly: 1500, dayMax: 18000, regularDayMax: 15000,
+    carFit: 'ok', fitNote: '진입로 폭 2.6m (차 폭 1.89m)',
     rampWidth: '2.6m', spaceSize: '2.3 × 5.0m', heightLimit: '2.1m', oneWay: '들어올 때만 일방통행',
     charger: '완속 1대', nightOut: '가능 (24시간)', rule: '방문 차량 등록 필요', access: 'auto',
     photoDate: '2026.11.20', allowedUntil: '17:30', untilOverride: { '2027-02-26': '18:00' },
     blockedDates: ['2027-08-27'], blockLastSession: true,
     scenes: scenes(
-      'OO편의점 옆 회색 셔터가 입구예요. 번호판 인식으로 바로 열려요.',
-      '내리막 경사예요. 끝에서 오른쪽으로 꺾어요.',
-      '기둥 옆 B-12 자리예요. 바닥에 주황색 공유 표시가 있어요.',
+      '병원 맞은편 지하주차장 입구예요. 번호판 인식으로 바로 열려요.',
+      '내리막 경사예요. 진입로 폭 2.6m, 높이 제한 2.1m예요.',
+      '지하 1층, 2.3 × 5.0m 크기예요. 예약한 자리에 바로 대면 돼요.',
     ),
   },
   {
-    id: 'building-b1', name: 'OO빌딩 지하 1층', ground: '지하', floorLabel: '지하 1층',
+    id: 'building-b1', name: '동문빌딩 지하 1층', ground: '지하', floorLabel: '지하 1층',
     shortHourly: 1700, regularHourly: 1500, dayMax: 17000, regularDayMax: 15000,
     carFit: 'tight', fitNote: '폭 여유 적음 · 진입로 폭 2.4m (차 폭 1.89m)',
     rampWidth: '2.4m', spaceSize: '2.3 × 5.0m', heightLimit: '2.1m', oneWay: '없음',
@@ -39,7 +53,7 @@ const spots = [
     ),
   },
   {
-    id: 'building-ground', name: 'OO빌딩 지상', ground: '지상', floorLabel: '지상',
+    id: 'building-ground', name: '창천빌딩 지상', ground: '지상', floorLabel: '지상',
     shortHourly: 1600, regularHourly: 1400, dayMax: 16000, regularDayMax: 14000,
     carFit: 'tight', fitNote: '폭 여유 적음 · 주차면 폭 2.2m (차 폭 1.89m)',
     rampWidth: '3.0m', spaceSize: '2.2 × 4.8m', heightLimit: '없음', oneWay: '없음',
@@ -53,7 +67,7 @@ const spots = [
     ),
   },
   {
-    id: 'tower', name: '△△타워 지상', ground: '지상', floorLabel: '지상',
+    id: 'tower', name: '연희타워 지상', ground: '지상', floorLabel: '지상',
     shortHourly: 1900, regularHourly: 1700, dayMax: 22000, regularDayMax: 20000,
     carFit: 'ok', fitNote: '여유 있음 · 진입로 폭 3.2m (차 폭 1.89m)',
     rampWidth: '3.2m', spaceSize: '2.5 × 5.1m', heightLimit: '없음', oneWay: '없음',
@@ -67,7 +81,7 @@ const spots = [
     ),
   },
   {
-    id: 'villa', name: 'OO빌라 1층', ground: '지상', floorLabel: '1층 필로티',
+    id: 'villa', name: '명물빌라 1층', ground: '지상', floorLabel: '1층 필로티',
     shortHourly: 1500, regularHourly: 1300, dayMax: 15000, regularDayMax: 13000,
     carFit: 'ok', fitNote: '여유 있음 · 주차면 폭 2.5m (차 폭 1.89m)',
     rampWidth: '2.8m', spaceSize: '2.5 × 5.0m', heightLimit: '2.3m', oneWay: '없음',
@@ -81,8 +95,8 @@ const spots = [
     ),
   },
   {
-    id: 'sangga', name: 'OO상가 지상', ground: '지상', floorLabel: '지상',
-    shortHourly: 1800, regularHourly: 1600, dayMax: 18000, regularDayMax: 16000,
+    id: 'sangga', name: '신촌상가 지상', ground: '지상', floorLabel: '지상',
+    shortHourly: 2000, regularHourly: 1600, dayMax: 18000, regularDayMax: 16000,
     carFit: 'ok', fitNote: '여유 있음 · 진입로 폭 3.0m (차 폭 1.89m)',
     rampWidth: '3.0m', spaceSize: '2.4 × 5.0m', heightLimit: '없음', oneWay: '없음',
     charger: null, nightOut: '23시까지', rule: '방문 차량 등록 필요', access: 'auto',
@@ -95,7 +109,7 @@ const spots = [
     ),
   },
   {
-    id: 'building-b2', name: 'OO빌딩 지하 2층', ground: '지하', floorLabel: '지하 2층',
+    id: 'building-b2', name: '연희빌딩 지하 2층', ground: '지하', floorLabel: '지하 2층',
     shortHourly: 1800, regularHourly: 1500, dayMax: 18000, regularDayMax: 15000,
     carFit: 'tight', fitNote: '폭 여유 적음 · 회전 구간 좁음 (차 폭 1.89m)',
     rampWidth: '2.5m', spaceSize: '2.3 × 5.0m', heightLimit: '2.0m', oneWay: '나선형 일방통행',
@@ -109,34 +123,39 @@ const spots = [
     ),
   },
   {
-    id: 'bigroad', name: '큰길 OO빌딩 지하 1층', ground: '지하', floorLabel: '지하 1층',
+    id: 'bigroad', name: '큰길빌딩 지하 1층', ground: '지하', floorLabel: '지하 1층',
     shortHourly: 1800, regularHourly: 1500, dayMax: 18000, regularDayMax: 15000,
     carFit: 'ok', fitNote: '여유 있음 · 진입로 폭 3.0m (차 폭 1.89m)',
     rampWidth: '3.0m', spaceSize: '2.4 × 5.0m', heightLimit: '2.2m', oneWay: '없음',
     charger: null, nightOut: '가능 (24시간)', rule: '방문 차량 등록 필요', access: 'auto',
     photoDate: '2026.11.19', maxUntil: '23:00', allowedUntil: '17:30', untilOverride: null,
     blockedDates: [], blockLastSession: false,
-    scenes: scenes('큰길 쪽 OO빌딩 지하 입구예요.', '완만한 경사로예요.', 'B1-08 자리예요.'),
+    scenes: scenes('큰길 쪽 큰길빌딩 지하 입구예요.', '완만한 경사로예요.', 'B1-08 자리예요.'),
   },
 ];
 
 const destinations = [
-  { id: 'severance', name: '세브란스병원', address: '서대문구 연세로 50-1', distanceKm: 1.4, lat: 37.5622, lng: 126.9407, entranceLabel: '세브란스 입구', recentNote: '이번 달 2번 방문했어요', recentOrder: 1 },
-  { id: 'cafe', name: '신촌 OO카페', address: '서대문구 연세로', distanceKm: 1.2, lat: 37.5583, lng: 126.9368, entranceLabel: 'OO카페 입구', recentNote: '지난주 · 단기 1회', recentOrder: 2 },
-  { id: 'cafe2', name: '신촌 OO카페 2호점', address: '서대문구 명물길', distanceKm: 1.5, lat: 37.5571, lng: 126.9378, entranceLabel: 'OO카페 2호점 입구', recentNote: null, recentOrder: null },
-  { id: 'carcenter', name: 'OO카센터 신촌점', address: '서대문구 신촌로', distanceKm: 1.9, lat: 37.5552, lng: 126.9356, entranceLabel: 'OO카센터 입구', recentNote: null, recentOrder: null },
+  { id: 'severance-lot', name: '세브란스 병원 주차장', address: '서대문구 명물길', distanceKm: 1.5, lat: 37.5618, lng: 126.9402, entranceLabel: '세브란스 병원 입구', recentNote: null, recentOrder: null },
+  { id: 'severance', name: '세브란스병원', address: '서대문구 연세로', distanceKm: 1.2, lat: 37.5622, lng: 126.9407, entranceLabel: '세브란스 병원 입구', recentNote: '이번 달 2번 방문했어요', recentOrder: 1 },
+  { id: 'cafe', name: '카페 하루 신촌점', address: '서대문구 연세로', distanceKm: 1.2, lat: 37.5583, lng: 126.9368, entranceLabel: '카페 하루 입구', recentNote: '지난주 · 단기 1회', recentOrder: 2 },
+  { id: 'cafe2', name: '카페 하루 이대점', address: '서대문구 명물길', distanceKm: 1.5, lat: 37.5571, lng: 126.9378, entranceLabel: '카페 하루 이대점 입구', recentNote: null, recentOrder: null },
+  { id: 'carcenter', name: '하루카센터 신촌점', address: '서대문구 신촌로', distanceKm: 1.9, lat: 37.5552, lng: 126.9356, entranceLabel: '하루카센터 입구', recentNote: null, recentOrder: null },
   { id: 'ewha', name: '이화여대 정문', address: '서대문구 이화여대길 52', distanceKm: 2.1, lat: 37.5612, lng: 126.9468, entranceLabel: '이화여대 정문', recentNote: '2주 전 · 단기 1회', recentOrder: 3 },
 ];
 
 // [spotId, walkMin, driveMin, mockX, mockY]  (mockX/Y: 목업 지도 위 위치 %)
 const layout = {
   severance: [
-    ['officetel', 2, 18, 57, 30], ['building-b1', 4, 19, 22, 57], ['villa', 6, 20, 84, 18],
-    ['tower', 5, 21, 70, 68], ['sangga', 7, 22, 86, 44],
+    ['medivill', 2, 18, 69, 25], ['building-b1', 4, 19, 22, 66], ['villa', 6, 20, 22, 18],
+    ['tower', 5, 21, 70, 66], ['sangga', 7, 22, 88, 44],
+  ],
+  'severance-lot': [
+    ['medivill', 2, 18, 69, 25], ['building-b1', 4, 19, 22, 66], ['villa', 6, 20, 22, 18],
+    ['tower', 5, 21, 70, 66], ['sangga', 7, 22, 88, 44],
   ],
   cafe: [
-    ['officetel', 2, 18, 58, 30], ['building-ground', 4, 18, 24, 56], ['villa', 5, 22, 82, 20],
-    ['tower', 6, 21, 68, 70], ['sangga', 3, 25, 34, 22], ['building-b2', 2, 31, 76, 48],
+    ['officetel', 2, 18, 60, 25], ['building-ground', 4, 18, 22, 64], ['villa', 5, 22, 66, 70],
+    ['tower', 6, 21, 22, 18], ['sangga', 3, 25, 86, 46], ['building-b2', 2, 31, 40, 86],
   ],
   cafe2: [
     ['officetel', 3, 18, 60, 28], ['building-ground', 5, 18, 26, 58], ['sangga', 2, 24, 40, 24], ['villa', 6, 22, 80, 64],
@@ -156,6 +175,8 @@ async function main() {
   }
   for (const d of destinations) {
     await prisma.destination.upsert({ where: { id: d.id }, update: d, create: d });
+    // 배치에서 빠진 자리는 지운다 (목적지별 자리 구성이 바뀐 경우)
+    await prisma.destinationSpot.deleteMany({ where: { destinationId: d.id, spotId: { notIn: layout[d.id].map((r) => r[0]) } } });
     for (const [spotId, walkMin, driveMin, mockX, mockY] of layout[d.id]) {
       // 목업 지도 위치를 실제 좌표로 환산해 두 지도가 같은 배치를 보이게 한다
       const lat = +(d.lat + (45 - mockY) * 0.00004).toFixed(6);

@@ -1,10 +1,10 @@
 'use client';
 
-// T2-5 완료
+// A5 예약 완료 (원래 T2-5)
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loading, Photo, StatusBar, Toast } from '@/components/ui';
+import { DoneIcon, HeroCard, Icon, Loading, StatusBar, TimeBox, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
 import { DEMO_TODAY } from '@/lib/demo';
@@ -14,7 +14,7 @@ import type { BookingDTO, DestinationDTO } from '@/lib/types';
 export default function ShortDone() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { reset, track } = useFlow();
+  const { reset, track, setRecurring } = useFlow();
   const [b, setB] = useState<BookingDTO | null>(null);
   const [dest, setDest] = useState<DestinationDTO | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -26,45 +26,77 @@ export default function ShortDone() {
     });
   }, [id]);
 
-  if (!b) return (<div className="screen"><StatusBar /><Loading /></div>);
+  if (!b)
+    return (
+      <div className="screen">
+        <StatusBar />
+        <Loading />
+      </div>
+    );
   const s = b.sessions[0];
   const day = s.date === DEMO_TODAY ? '오늘' : mdw(s.date);
 
   return (
     <div className="screen">
       <StatusBar />
-      <div className="scroll pad" style={{ paddingTop: 24, paddingBottom: 24 }}>
-        <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--soft)', margin: '0 auto', display: 'grid', placeItems: 'center', fontSize: 26 }}>✓</div>
-        <div className="h1" style={{ textAlign: 'center', fontSize: 21 }}>주차공간을 예약했어요</div>
-        <div className="card mt16" style={{ overflow: 'hidden' }}>
-          <div style={{ position: 'relative' }}>
-            <span className="badge dark" style={{ position: 'absolute', left: 10, top: 10, zIndex: 1 }}>예약 완료</span>
-            <Photo label="입구 사진" h={140} style={{ borderRadius: 0 }} />
-          </div>
-          <div style={{ background: 'var(--ink)', color: '#fff', padding: '12px 14px' }}>
-            <b>{s.spot.name}</b>
-            <div style={{ fontSize: 12, opacity: 0.75 }}>{dest?.name ?? ''} 입구까지 도보 {s.walkMin}분</div>
-          </div>
-          <div style={{ padding: '12px 14px' }} className="col gap8">
-            <div className="between"><span className="muted">입차</span><b>{day} {s.entry}</b></div>
-            <div className="between"><span className="muted">출차</span><b>{s.end ? `${s.end} (미리 정함)` : `자동 · 최대 ${s.allowedUntil}`}</b></div>
-            <div className="between"><span className="muted">방문 차량 등록</span><b>{b.vehiclePlate} · 예약됨</b></div>
-          </div>
+      <div className="scroll pad col gap20" style={{ paddingTop: 40, paddingBottom: 24 }}>
+        <div className="col gap16" style={{ alignItems: 'center' }}>
+          <DoneIcon />
+          <p className="h1">주차 예약이 완료됐어요</p>
         </div>
-
-        <Link href={`/short/backup/${b.id}`} className="box mt16 between" onClick={() => track('open_backup')}>
-          <div>
-            <b style={{ fontSize: 15 }}>백업 자리 잡아두기</b>
-            <div className="cap">원래 자리가 막혀 있을 때 바로 옮길 자리</div>
+        <div className="col gap10">
+          <HeroCard spotId={s.spot.id} name={s.spot.name} sub={`${dest?.entranceLabel ?? '목적지'}까지 도보 ${s.walkMin}분`} />
+          <div className="row" style={{ gap: 10 }}>
+            <TimeBox label="입차 시간" value={`${day} ${s.entry}`} />
+            <TimeBox label="출차 시간" value={s.end ? `${s.end}` : `최대 ${s.allowedUntil}`} />
           </div>
-          <span className="cap" style={{ fontWeight: 700 }}>
-            {b.backups?.length ? `${b.backups.length}곳 선택됨` : '선택 안 함'} ›
-          </span>
-        </Link>
+          <Link href={`/short/backup/${b.id}`} className="box row" style={{ gap: 10 }} onClick={() => track('open_backup')}>
+            <div className="col gap4 grow">
+              <span className="t16">예비 주차 공간 확보</span>
+              <span className="l14">못 들어가면 바로 옮겨드려요. 안 쓰면 무료예요</span>
+            </div>
+            <span className="link">
+              {b.backups?.length ? `${b.backups.length}곳` : '선택'} <Icon name="chevron-right" size={18} />
+            </span>
+          </Link>
+          <button
+            className="col gap10"
+            style={{ background: 'var(--orange50)', borderRadius: 8, padding: 16, textAlign: 'left' }}
+            onClick={() => {
+              track('short_to_recurring', { spotId: s.spot.id });
+              setRecurring({ destId: b.destinationId ?? 'severance', title: dest?.name ?? '자주 가는 곳', spotId: null, substitutes: {}, skipDates: [], allowSubstitute: false, sessions: [] });
+              router.push('/recurring');
+            }}
+          >
+            <div className="col gap4">
+              <span className="t16">이곳에 자주 방문하시나요?</span>
+              <span className="l14">이 공간을 정기 예약하면 시간당 300원 할인돼요</span>
+            </div>
+            <span className="row" style={{ gap: 2, color: 'var(--orange)', fontSize: 14, fontWeight: 600 }}>
+              이 공간으로 정기 예약하기 <Icon name="chevron-right-orange" size={18} />
+            </span>
+          </button>
+        </div>
       </div>
-      <div className="bottom plain col gap8">
-        <button className="btn btn-primary" onClick={() => { track('start_navigation'); setToast('길 안내를 시작해요 (UT용 데모)'); }}>길 안내 시작</button>
-        <button className="btn btn-secondary" onClick={() => { reset(); router.push('/'); }}>홈 화면으로</button>
+      <div className="bottom split">
+        <button
+          className="btn btn-secondary"
+          onClick={() => {
+            reset();
+            router.push('/');
+          }}
+        >
+          홈 화면으로
+        </button>
+        <button
+          className="btn btn-primary"
+          onClick={() => {
+            track('start_navigation');
+            setToast('길 안내를 시작해요 (UT용 데모)');
+          }}
+        >
+          길 안내 시작
+        </button>
       </div>
       <Toast text={toast} onDone={() => setToast(null)} />
     </div>

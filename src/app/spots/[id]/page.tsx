@@ -1,13 +1,11 @@
 'use client';
 
-// T2-3 공간 미리보기 카드 (단기)
+// A3 공간 미리보기 (원래 T2-3)
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { FitBanner, Photos, RehearsalLink, Specs } from '@/components/SpotInfo';
-import { Loading, Nav, StatusBar } from '@/components/ui';
+import { CarFit, Loading, Nav, PriceNotice, SpotPhotos, SpotSpecs, StatusBar, WalkBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
-import { won } from '@/lib/format';
 import type { NearSpot } from '@/lib/types';
 
 export default function SpotPage() {
@@ -21,17 +19,23 @@ export default function SpotPage() {
     api<NearSpot>(`/api/spots/${id}?dest=${state.short.destId ?? ''}`).then(setSpot);
   }, [ready, id, state.short.destId]);
 
-  if (!spot) return (<div className="screen"><StatusBar /><Loading /></div>);
+  if (!spot)
+    return (
+      <div className="screen">
+        <StatusBar />
+        <Loading />
+      </div>
+    );
 
   return (
     <div className="screen">
       <StatusBar />
-      <Nav title={spot.name} meta={`도보 ${spot.walkMin}분 · 시간당 ${won(spot.shortHourly)}`} />
-      <div className="scroll pad" style={{ paddingBottom: 24 }}>
-        <FitBanner spot={spot} />
-        <Photos spot={spot} />
-        <RehearsalLink spotId={spot.id} />
-        <Specs spot={spot} />
+      <Nav title={spot.name} right={<WalkBadge min={spot.walkMin} />} />
+      <div className="scroll pad col gap24" style={{ paddingTop: 16, paddingBottom: 24 }}>
+        <SpotPhotos spot={spot} />
+        <PriceNotice hourly={spot.shortHourly} dayMax={spot.dayMax} unitMin={spot.unitMin} />
+        <SpotSpecs spot={spot} />
+        <CarFit spot={spot} />
       </div>
       <div className="bottom">
         <button
@@ -39,7 +43,7 @@ export default function SpotPage() {
           onClick={() => {
             track('choose_spot_short', { spotId: spot.id });
             setShort({ spotId: spot.id });
-            router.push('/short/time');
+            router.push('/short/reserve');
           }}
         >
           이 자리 예약하기
