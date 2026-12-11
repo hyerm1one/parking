@@ -174,23 +174,78 @@ export function PriceNotice({ hourly, dayMax, unitMin }: { hourly: number; dayMa
   );
 }
 
-/** 필수 사진 3장 + 촬영일 + 리허설 버튼 */
+/** 필수 사진 3장 + 촬영일 + 리허설 버튼. 사진을 누르면 크게 본다 */
 export function SpotPhotos({ spot, heroLabel = '입구', heroH = 170, rehearsalHref }: { spot: SpotDTO; heroLabel?: React.ReactNode; heroH?: number; rehearsalHref?: string }) {
   const p = photosOf(spot.id);
   const date = spot.photoDate.split('.').slice(1).map(Number).join('/');
+  const shots: { src?: string; label: string }[] = [
+    { src: p.entrance, label: '입구' },
+    { src: p.ramp, label: '진입로' },
+    { src: p.space, label: '주차 공간 크기' },
+  ];
+  const [open, setOpen] = useState<number | null>(null);
+  const zoom = (i: number) => shots[i].src && setOpen(i);
   return (
     <div className="col gap12">
-      <Photo src={p.entrance} label={heroLabel} h={heroH} dim />
+      <button onClick={() => zoom(0)} aria-label="입구 사진 크게 보기" style={{ display: 'block', width: '100%' }}>
+        <Photo src={p.entrance} label={heroLabel} h={heroH} dim />
+      </button>
       <div className="row" style={{ gap: 8 }}>
-        <Photo src={p.entrance} label="입구" h={56} dim style={{ flex: 1, width: 'auto' }} />
-        <Photo src={p.ramp} label="진입로" h={56} dim style={{ flex: 1, width: 'auto' }} />
-        <Photo src={p.space} label="주차 공간 크기" h={56} dim style={{ flex: 1, width: 'auto' }} />
+        {shots.map((sh, i) => (
+          <button key={sh.label} onClick={() => zoom(i)} aria-label={`${sh.label} 사진 크게 보기`} style={{ flex: 1, minWidth: 0 }}>
+            <Photo src={sh.src} label={sh.label} h={56} dim />
+          </button>
+        ))}
       </div>
       <p className="cap faint" style={{ textAlign: 'right', color: 'var(--g9)' }}>{date} 촬영</p>
       <Link href={rehearsalHref ?? `/rehearsal/${spot.id}`} className="btn btn-secondary">
         <Icon name="slideshow" />
         도착 리허설하기
       </Link>
+      {open !== null && <Lightbox shots={shots} index={open} onIndex={setOpen} onClose={() => setOpen(null)} title={spot.name} />}
+    </div>
+  );
+}
+
+/** 전체 화면 사진 보기: 좌우로 넘기기(스와이프·화면 좌/우 탭), 닫기 */
+export function Lightbox({ shots, index, onIndex, onClose, title }: { shots: { src?: string; label: string }[]; index: number; onIndex: (i: number) => void; onClose: () => void; title: string }) {
+  const startX = useRef<number | null>(null);
+  const go = (d: number) => onIndex(Math.min(shots.length - 1, Math.max(0, index + d)));
+  const sh = shots[index];
+  return (
+    <div className="lightbox" role="dialog" aria-modal="true">
+      <div className="between" style={{ padding: '16px 20px' }}>
+        <span className="t16">
+          {sh.label} <span style={{ color: 'var(--assist)', fontWeight: 500 }}>{index + 1} / {shots.length}</span>
+        </span>
+        <button onClick={onClose} aria-label="닫기" style={{ width: 40, height: 40, borderRadius: 20, background: '#fff', display: 'grid', placeItems: 'center' }}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+            <path d="M3 3l10 10M13 3L3 13" stroke="#22262c" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div
+        className="lb-img"
+        onPointerDown={(e) => (startX.current = e.clientX)}
+        onPointerUp={(e) => {
+          if (startX.current === null) return;
+          const dx = e.clientX - startX.current;
+          startX.current = null;
+          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+          else {
+            const r = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+            go(e.clientX - r.left < r.width / 2 ? -1 : 1);
+          }
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {sh.src && <img src={sh.src} alt={`${title} ${sh.label}`} draggable={false} />}
+      </div>
+      <div className="row" style={{ justifyContent: 'center', gap: 8, padding: '16px 0 calc(24px + env(safe-area-inset-bottom))' }}>
+        {shots.map((x, i) => (
+          <button key={x.label} onClick={() => onIndex(i)} aria-label={x.label} style={{ width: 8, height: 8, borderRadius: 4, background: i === index ? '#fff' : '#555' }} />
+        ))}
+      </div>
     </div>
   );
 }

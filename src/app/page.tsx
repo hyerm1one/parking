@@ -1,6 +1,6 @@
 'use client';
 
-// H 홈 · 단기/정기 버튼
+// H 홈: 지도 + 목적지 검색 (정기권은 하단 탭)
 import { useRouter } from 'next/navigation';
 import MapView, { type MapPin } from '@/components/MapView';
 import { Icon, StatusBar } from '@/components/ui';
@@ -19,13 +19,8 @@ const HOME_PINS: MapPin[] = [
 
 export default function Home() {
   const router = useRouter();
-  const { setRecurring, setShort, track } = useFlow();
+  const { setShort, track } = useFlow();
 
-  const startRecurring = () => {
-    track('start_recurring', { from: 'home_toggle' });
-    setRecurring({ destId: 'severance', title: '세브란스 외래', spotId: null, substitutes: {}, skipDates: [], allowSubstitute: false, sessions: [] });
-    router.push('/recurring');
-  };
   const startShort = () => {
     track('start_short', { from: 'home_search' });
     setShort({ destId: null, spotId: null });
@@ -38,17 +33,9 @@ export default function Home() {
       <div className="sheet" style={{ borderRadius: '0 0 16px 16px', boxShadow: '0 0 6px rgba(0,0,0,.13)', paddingBottom: 16 }}>
         <StatusBar />
         <div className="pad col gap12" style={{ paddingTop: 10 }}>
-          <div style={{ position: 'relative', height: 48, display: 'flex', alignItems: 'center' }}>
+          <div style={{ height: 40, display: 'flex', alignItems: 'center' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/wf/logo.svg" width={84} height={22} alt="P. Share" />
-            <div className="seg bare" style={{ position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)', background: '#f2f2f7', borderRadius: 999, padding: 4, gap: 2 }}>
-              <button className="on" style={{ borderRadius: 999, padding: '10px 12px', height: 'auto', fontWeight: 600, boxShadow: '0 1px 3px rgba(0,0,0,.08)' }}>
-                단기 주차
-              </button>
-              <button style={{ borderRadius: 999, padding: '10px 12px', height: 'auto', fontWeight: 600 }} onClick={startRecurring}>
-                정기 주차
-              </button>
-            </div>
           </div>
           <div className="row" style={{ gap: 16 }}>
             <button

@@ -4,7 +4,8 @@
 // ?subFor=날짜 : B3′-1에서 고른 대체 공간 미리보기 (그 날짜만 이 공간)
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { CarFit, Icon, Loading, Meta, Nav, Photo, PriceNotice, SpotPhotos, SpotSpecs, StatusBar, WalkBadge } from '@/components/ui';
+import Timeline from '@/components/Timeline';
+import { CarFit, Icon, Info, Loading, Meta, Nav, Photo, PriceNotice, SpotPhotos, SpotSpecs, StatusBar, WalkBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useFlow } from '@/lib/flow';
 import { entryTime, md, won } from '@/lib/format';
@@ -84,26 +85,18 @@ function RecurringSpotInner() {
       <div className="scroll pad col gap24" style={{ paddingTop: 16, paddingBottom: 24 }}>
         <section className="col gap12">
           <p className="t16">‘{title}’ {n}회 기준</p>
-          <div className="dates">
-            {dates.map((d) => {
+          <Timeline
+            weekday
+            items={dates.map((d) => {
               if (subFor) {
                 const here = d === subFor;
-                return (
-                  <div key={d} className={`dchip${here ? ' warn' : ''}`} style={here ? { background: '#fff' } : { background: 'var(--soft)' }}>
-                    <b>{md(d)}</b>
-                    <small>{here ? entryOf(d, spot.walkMin) : (mainSpot?.name.split(' ')[0] ?? '기존')}</small>
-                  </div>
-                );
+                return { date: d, sub: here ? `${entryOf(d, spot.walkMin)} 이 공간` : (mainSpot?.name.split(' ')[0] ?? '기존'), tone: here ? 'sub' : 'muted' };
               }
               const ok = spot.availability.find((a) => a.date === d)?.ok;
-              return (
-                <div key={d} className={`dchip${ok ? '' : ' warn'}`}>
-                  <b>{md(d)}</b>
-                  <small>{ok ? entryOf(d, spot.walkMin) : '예약 불가'}</small>
-                </div>
-              );
+              return { date: d, sub: ok ? entryOf(d, spot.walkMin) : '예약 불가', tone: ok ? 'ok' : 'warn' };
             })}
-          </div>
+          />
+          {caseA && <Info>{n}회 모두 같은 공간을 이용할 수 있어요</Info>}
           {subFor && <p className="cap">{md(subFor)}에만 이 공간을 이용해요. 나머지 회차는 {mainSpot?.name ?? '기존 공간'}이에요</p>}
 
           {missing.map((d) => {

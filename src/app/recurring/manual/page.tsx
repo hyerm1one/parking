@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import MonthCalendar from '@/components/MonthCalendar';
 import RecurringBar from '@/components/RecurringBar';
+import Timeline from '@/components/Timeline';
 import { Icon, Info, Nav, StatusBar } from '@/components/ui';
 import { useFlow } from '@/lib/flow';
 import { DEMO_TODAY } from '@/lib/demo';
@@ -111,7 +112,7 @@ export default function ManualPage() {
                 </button>
               ))}
             </div>
-            <Info>오늘({md(DEMO_TODAY)})부터 {INTERVALS.find((x) => x[0] === interval)![1]} 같은 시각으로 예약해요</Info>
+            <Info>원하는 간격이 없다면 ‘일정 직접 선택’을 이용해 주세요.</Info>
           </section>
         )}
 
@@ -182,16 +183,7 @@ export default function ManualPage() {
         <section className="col gap12">
           <p className="t16">방문 예정일</p>
           {dates.length === 0 && <p className="cap">달력에서 날짜를 눌러 추가해 주세요</p>}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-            {dates.map((d) => (
-              <div key={d} className="dchip">
-                <b>
-                  {md(d)} <span style={{ fontWeight: 500, fontSize: 13, color: 'var(--g6)' }}>{wd(d)}</span>
-                </b>
-                <small>{start}</small>
-              </div>
-            ))}
-          </div>
+          {dates.length > 0 && <Timeline weekday items={dates.map((d) => ({ date: d, sub: start }))} />}
         </section>
       </div>
       <RecurringBar dates={dates} label={`${dates.length}회${tab === 'pick' ? '' : ` • ${rule}`}`} sub="" onNext={next} />

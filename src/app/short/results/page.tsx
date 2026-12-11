@@ -111,9 +111,8 @@ export default function ResultsPage() {
           </div>
         </>
       }
-      sheet={
-        <div className="col gap16">
-          <div className="between" style={{ paddingRight: 16 }}>
+      header={
+          <div className="between">
             <div className="row" style={{ gap: 6 }}>
               <Dropdown value={sort} options={SORTS} onChange={(v) => { setSort(v); track('sort', { sort: v }); }} />
               <span className="dot" />
@@ -123,6 +122,9 @@ export default function ResultsPage() {
               {listMode ? '지도 보기' : '목록 보기'}
             </button>
           </div>
+      }
+      sheet={
+        <div className="col gap16">
           {!spots ? (
             <Loading />
           ) : shown.length === 0 ? (
@@ -132,7 +134,7 @@ export default function ResultsPage() {
               {shown.map((s) => card(s, true))}
             </div>
           ) : (
-            <Carousel ids={shown.map((s) => s.id)} selected={sel}>
+            <Carousel ids={shown.map((s) => s.id)} selected={sel} onSelect={setSelected}>
               {shown.map((s) => card(s))}
             </Carousel>
           )}

@@ -4,6 +4,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import RecurringBar from '@/components/RecurringBar';
+import TabBar from '@/components/TabBar';
 import { CalIcon, Icon, Info, Nav, StatusBar } from '@/components/ui';
 import { useFlow } from '@/lib/flow';
 import { CALENDAR_APPS } from '@/lib/demo';
@@ -42,6 +43,7 @@ export default function RecurringStart() {
         </div>
       </div>
       {dates.length > 0 && <RecurringBar dates={dates} onNext={() => router.push('/recurring/destination')} />}
+      <TabBar active="recurring" />
 
       {modal && (
         <div className="overlay" onClick={() => setModal(false)}>
@@ -49,14 +51,14 @@ export default function RecurringStart() {
             <div className="col gap8">
               <p className="h2">어느 캘린더에서 불러올까요?</p>
               <Info>
-                처음 한 번만 물어봐요.
+                처음 한 번만 물어봐요. 고른 캘린더는 다음에도 그대로 불러와요.
                 <br />
-                쓰는 캘린더가 없다면 ‘일정 직접 선택’으로 예약할 수 있어요.
+                폰 종류에 맞춰 기본값을 골라 두었어요.
               </Info>
             </div>
-            <div className="col">
+            <div className="col gap8">
               {CALENDAR_APPS.map((c) => (
-                <button key={c.id} className="row" style={{ padding: '12px 0', gap: 12, textAlign: 'left' }} onClick={() => setApp(c.id)}>
+                <button key={c.id} className={`card row${app === c.id ? ' selected' : ''}`} style={{ padding: '12px 16px', gap: 12, textAlign: 'left' }} onClick={() => setApp(c.id)}>
                   <CalIcon id={c.id} icon={c.icon} />
                   <span className="b16 grow">{c.name}</span>
                   {c.needsLink && <span className="cap faint">계정 연결 필요</span>}

@@ -106,17 +106,19 @@ export default function RecurringResults() {
           </div>
         </>
       }
-      sheet={
-        <div className="col gap16">
+      header={
           <div className="row" style={{ gap: 6 }}>
             <Dropdown value={sort} options={SORTS} onChange={(v) => { setSort(v); track('sort', { sort: v }); }} />
             <span className="dot" />
             <span className="b14" style={{ color: 'var(--g6)' }}>{shown.length}곳</span>
           </div>
+      }
+      sheet={
+        <div className="col gap16">
           {shown.length === 0 ? (
             <div className="spinner">조건에 맞는 자리가 없어요</div>
           ) : (
-            <Carousel ids={shown.map((s) => s.id)} selected={sel}>
+            <Carousel ids={shown.map((s) => s.id)} selected={sel} onSelect={setSelected}>
               {shown.map((s) => (
                 <button key={s.id} className={`card${s.id === sel ? ' selected' : ''}`} style={{ textAlign: 'left', overflow: 'hidden', width: 270 }} onClick={() => open(s)}>
                   <Photo src={cardPhoto(s.id)} h={96} style={{ borderRadius: '8px 8px 0 0' }}>

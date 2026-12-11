@@ -74,7 +74,12 @@ export default function RehearsalPage() {
         {sc.next && <p className="l14" style={{ color: 'var(--assist)' }}>{sc.next}</p>}
       </div>
       <div className="row" style={{ padding: '12px 20px calc(16px + env(safe-area-inset-bottom))', gap: 10 }}>
-        <button className="btn btn-pill" style={{ background: '#333', color: '#fff', opacity: i === 0 ? 0.4 : 1 }} disabled={i === 0} onClick={() => setI(i - 1)}>
+        <button
+          className="btn btn-pill"
+          style={i === 0 ? { background: '#3a3a3a', color: '#8a8a8a', cursor: 'default' } : { background: '#fff', color: '#111' }}
+          disabled={i === 0}
+          onClick={() => setI(i - 1)}
+        >
           이전
         </button>
         <button
